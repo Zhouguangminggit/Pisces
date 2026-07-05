@@ -1,0 +1,27 @@
+.env
+# Byte-compiled / optimized / DLL files
+__pycache__/
+**/__pycache__/
+*.py[cod]
+*$py.class
+*.pyc
+*.log
+logs/
+*.sqlite3
+*.db
+.DS_Store
+media/
+staticfiles/
+site/
+venv/
+.venv/
+env/
+.env.local
+.idea/
+.vscode/
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+.uv-cache/
+.coverage
+htmlcov/
