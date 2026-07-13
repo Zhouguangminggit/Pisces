@@ -1,0 +1,27 @@
+{% extends "layouts/application.html" %}
+{% load static %}
+{% block title %}私信会话 · {{ site_name }}{% endblock %}
+{% block extra_css %}
+  <link rel="stylesheet" href="{% static 'products/css/account-products.css' %}">
+  <link rel="stylesheet" href="{% static 'messaging/css/messaging.css' %}">
+{% endblock %}
+{% block content %}
+<div class="account-layout">
+{% include "components/account_sidebar.html" with account_section="messages" %}
+<section class="messaging-shell account-content">
+  <header><h1>私信会话</h1><p>{{ private_unread_count }} 条未读私信</p><a href="{% url 'notifications_center:list' %}">查看系统与交易通知</a></header>
+  <div class="messaging-list">
+    {% for item in items %}
+      <a href="{% url 'messaging:conversation_detail' item.conversation.number %}">
+        <strong>{{ item.other.display_name }}</strong>
+        <span>{% if item.conversation.product %}商品：{{ item.conversation.product.title }}{% else %}订单：{{ item.conversation.order.number }}{% endif %}</span>
+        <span>{% if item.latest.kind == "image" %}[图片]{% else %}{{ item.latest.text|truncatechars:60 }}{% endif %}</span>
+        {% if item.unread %}<mark>{{ item.unread }} 条未读</mark>{% endif %}
+      </a>
+    {% empty %}
+      <p>暂无私信。你可以从商品详情或订单详情联系对方。</p>
+    {% endfor %}
+  </div>
+</section>
+</div>
+{% endblock %}

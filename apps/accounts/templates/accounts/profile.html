@@ -3,10 +3,26 @@
 
 {% block title %}个人中心 · {{ site_name }}{% endblock %}
 {% block body_class %}site-page profile-page{% endblock %}
-{% block extra_css %}<link rel="stylesheet" href="{% static 'accounts/css/profile.css' %}">{% endblock %}
+{% block extra_css %}
+  <link rel="stylesheet" href="{% static 'products/css/account-products.css' %}">
+  <link rel="stylesheet" href="{% static 'accounts/css/profile.css' %}">
+{% endblock %}
 
 {% block content %}
-  <section class="site-container profile-shell">
+  <div class="account-layout">
+    {% include "components/account_sidebar.html" with account_section="profile" %}
+    <div>
+      <section class="profile-dashboard" aria-label="账户概览">
+        <header><div><h1>{{ user.display_name }}</h1><p>欢迎回来，查看交易进度并维护账户资料。</p></div><span>{{ user.get_account_status_display }}</span></header>
+        <dl>
+          <a href="{% url 'commerce:order_list' %}?status=pending_payment"><dt>待付款</dt><dd>{{ dashboard.pending_payment_count }}</dd></a>
+          <a href="{% url 'commerce:order_list' %}?status=pending_receipt"><dt>待收货</dt><dd>{{ dashboard.pending_receipt_count }}</dd></a>
+          <a href="{% url 'products:my_products' %}"><dt>已发布</dt><dd>{{ dashboard.published_count }}</dd></a>
+          <a href="{% url 'products:favorite_list' %}"><dt>收藏</dt><dd>{{ dashboard.favorite_count }}</dd></a>
+          <a href="{% url 'after_sales:refund_list' %}"><dt>售后</dt><dd>{{ dashboard.after_sales_count }}</dd></a>
+        </dl>
+      </section>
+      <section class="site-container profile-shell">
     <aside class="profile-summary">
       <p class="section-kicker">PERSONAL SPACE</p>
       <div class="profile-avatar" aria-hidden="true">
@@ -15,10 +31,15 @@
       <h1>{{ user.display_name }}</h1>
       <p>维护你的头像、公开称呼与登录资料。昵称会显示在导航栏和欢迎信息中。</p>
       <dl>
-        <div><dt>账号状态</dt><dd>{% if user.is_active %}正常{% else %}已停用{% endif %}</dd></div>
+        <div><dt>账号状态</dt><dd>{{ user.get_account_status_display }}</dd></div>
         <div><dt>加入时间</dt><dd>{{ user.date_joined|date:"Y-m-d" }}</dd></div>
         <div><dt>最近登录</dt><dd>{{ user.last_login|date:"Y-m-d H:i"|default:"首次登录" }}</dd></div>
       </dl>
+      <nav class="profile-links" aria-label="交易账户">
+        <a href="{% url 'accounts:identity_verification' %}">实名认证</a>
+        <a href="{% url 'accounts:address_list' %}">收货地址</a>
+        <a href="{% url 'accounts:credit_center' %}">信用中心</a>
+      </nav>
     </aside>
 
     <div class="profile-content">
@@ -60,5 +81,7 @@
         </form>
       </section>
     </div>
-  </section>
+      </section>
+    </div>
+  </div>
 {% endblock %}

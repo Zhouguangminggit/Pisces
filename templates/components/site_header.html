@@ -1,28 +1,82 @@
 {% load static %}
 <header class="site-header">
   <div class="site-container site-header__inner">
-    <a class="site-brand" href="{% url 'home' %}" aria-label="返回 DjangoHarness 首页">
-      <img src="{% static 'accounts/brand/logo.png' %}" alt="" width="40" height="40">
-      <span>{{ site_name }}</span>
-    </a>
-    <nav class="site-nav" aria-label="主导航">
-      <a href="{% url 'home' %}">首页</a>
-      {% if user.is_authenticated %}
-        {% if user.is_staff %}<a href="{% url 'admin:index' %}">管理后台</a>{% endif %}
-        <a class="site-nav__user" href="{% url 'accounts:profile' %}" aria-label="进入个人中心">
-          <span class="site-nav__avatar" aria-hidden="true">
-            {% if user.avatar %}<img src="{{ user.avatar.url }}" alt="">{% else %}{{ user.display_name|slice:":1"|upper }}{% endif %}
-          </span>
-          <span>{{ user.display_name }}</span>
-        </a>
-        <form method="post" action="{% url 'accounts:logout' %}">
-          {% csrf_token %}
-          <button type="submit">退出</button>
-        </form>
-      {% else %}
-        <a href="{% url 'accounts:login' %}">登录</a>
-        <a class="site-nav__primary" href="{% url 'accounts:register' %}">开始使用</a>
+    <a class="site-brand" href="{% url 'home' %}" aria-label="返回首页">
+      {% if site_logo_url %}<img src="{{ site_logo_url }}" alt="{{ site_name }}">{% else %}
+        <svg width="48" height="48" viewBox="0 0 48 48" fill="none" aria-hidden="true">
+          <path d="M24 4C12.95 4 4 12.95 4 24s8.95 20 20 20 20-8.95 20-20S35.05 4 24 4Z" fill="#00BCA5"/>
+          <path d="M31.5 24a7.5 7.5 0 1 1-15 0 7.5 7.5 0 0 1 15 0Z" fill="white"/>
+        </svg>
       {% endif %}
+      <span>
+        {{ site_name }}
+        <small>极致低价的N手残次品交易平台</small>
+      </span>
+    </a>
+
+    <div class="header-search">
+      <form action="{% url 'products:product_list' %}" method="get">
+        <svg class="header-search__icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+        <input type="search" name="q" value="{{ request.GET.q }}" aria-label="搜索商品" placeholder="搜索残次品：破损手机 / 碎屏耳机 / 坏风扇 / 旧书教材">
+        <button type="submit">搜索</button>
+      </form>
+      <div class="header-hot-search">
+        <span>热门搜索:</span>
+        <a href="?q=手机支架">手机支架</a>
+        <a href="?q=旧耳机">旧耳机</a>
+        <a href="?q=轻微家电">轻微家电</a>
+        <a href="?q=二手外套">二手外套</a>
+        <a href="?q=旧书教材">旧书教材</a>
+      </div>
+    </div>
+
+    <nav class="site-nav" aria-label="主导航">
+      {% if user.is_authenticated %}
+        <div class="site-user-menu" data-user-menu>
+          <button class="site-nav__user" type="button" aria-expanded="false" aria-controls="site-user-dropdown" data-user-menu-button>
+            <span class="site-nav__avatar" aria-hidden="true">
+              {% if user.avatar %}<img src="{{ user.avatar.url }}" alt="">{% else %}
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+              {% endif %}
+            </span>
+            <span>{{ user.display_name|default:user.username }}</span>
+            <svg class="site-user-menu__chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+          </button>
+          <div class="site-user-menu__dropdown" id="site-user-dropdown" role="menu" data-user-menu-dropdown hidden>
+            <div class="site-user-menu__summary">
+              <strong>{{ user.display_name }}</strong>
+              <span>{{ user.get_account_status_display }}</span>
+            </div>
+            <a role="menuitem" href="{% url 'accounts:profile' %}">个人中心</a>
+            <a role="menuitem" href="{% url 'commerce:order_list' %}">我的订单</a>
+            <a role="menuitem" href="{% url 'commerce:cart_detail' %}">购物车</a>
+            <a role="menuitem" href="{% url 'products:my_products' %}">我的发布</a>
+            <a role="menuitem" href="{% url 'products:favorite_list' %}">我的收藏</a>
+            <a role="menuitem" href="{% url 'messaging:conversation_list' %}">消息中心{% if total_message_unread_count %}<span class="site-user-menu__count">{{ total_message_unread_count }}</span>{% endif %}</a>
+            <a role="menuitem" href="{% url 'after_sales:refund_list' %}">售后服务</a>
+            <a role="menuitem" href="{% url 'accounts:address_list' %}">地址管理</a>
+            <a role="menuitem" href="{% url 'accounts:credit_center' %}">信用中心</a>
+            {% if user.is_staff %}<a role="menuitem" href="{% url 'admin:index' %}">管理后台</a>{% endif %}
+            <form method="post" action="{% url 'accounts:logout' %}">{% csrf_token %}<button role="menuitem" type="submit">退出登录</button></form>
+          </div>
+        </div>
+        
+        <a class="site-nav__notifications" href="{% url 'messaging:conversation_list' %}">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+          消息
+          {% if total_message_unread_count %}<span class="site-nav__badge">{{ total_message_unread_count }}</span>{% endif %}
+        </a>
+      {% else %}
+        <a href="{% url 'accounts:login' %}">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          登录
+        </a>
+      {% endif %}
+      
+      <a class="site-nav__btn-publish" href="{% url 'products:product_create' %}">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.59-9.22l-5.36 5.36"/></svg>
+        我要发布
+      </a>
     </nav>
   </div>
 </header>

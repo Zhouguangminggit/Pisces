@@ -1,0 +1,59 @@
+{% extends "layouts/application.html" %}
+{% load static %}
+{% block title %}我的订单 · {{ site_name }}{% endblock %}
+{% block extra_css %}
+  <link rel="stylesheet" href="{% static 'products/css/account-products.css' %}">
+  <link rel="stylesheet" href="{% static 'commerce/css/orders.css' %}">
+{% endblock %}
+{% block content %}
+<div class="account-layout">
+  {% include "components/account_sidebar.html" with account_section="orders" %}
+  <main class="account-content">
+    <header class="orders-heading">
+      <div><h1>我的订单</h1><p>查看交易状态并完成下一步操作</p></div>
+      <nav class="orders-mode" aria-label="订单角色">
+        <a href="?mode=buying"{% if mode == "buying" %} aria-current="page"{% endif %}>我买到的</a>
+        <a href="?mode=selling"{% if mode == "selling" %} aria-current="page"{% endif %}>我卖出的</a>
+      </nav>
+    </header>
+    <nav class="orders-tabs" aria-label="订单状态">
+      <a href="?mode={{ mode }}"{% if not selected_status %} aria-current="page"{% endif %}>全部</a>
+      {% for value, label in status_choices.choices %}
+        <a href="?mode={{ mode }}&status={{ value }}"{% if selected_status == value %} aria-current="page"{% endif %}>{{ label }}</a>
+      {% endfor %}
+      <a href="{% url 'after_sales:refund_list' %}">退款/售后</a>
+    </nav>
+    <div class="orders-list">
+      {% for order in orders %}
+        <article class="order-card">
+          <header class="order-card__header">
+            <span>订单号：{{ order.number }}</span>
+            <time datetime="{{ order.created_at|date:'c' }}">下单时间：{{ order.created_at|date:"Y-m-d H:i" }}</time>
+            <strong>{% if mode == "selling" %}买家：{{ order.buyer.display_name }}{% else %}卖家：{{ order.seller.display_name }}{% endif %}</strong>
+          </header>
+          <div class="order-card__body">
+            <div class="order-card__items">
+              {% for item in order.items.all %}
+                <a href="{% url 'products:product_detail' item.product_id %}" class="order-item">
+                  {% if item.image %}<img src="{{ item.image }}" alt="{{ item.title }}">{% endif %}
+                  <span><strong>{{ item.title }}</strong><small>{{ item.transfer_count }}手 · {{ item.defect_level }}</small><b>¥{{ item.price }}</b></span>
+                </a>
+              {% endfor %}
+            </div>
+            <div class="order-card__status">
+              <strong class="order-status order-status--{{ order.status }}">{{ order.get_status_display }}</strong>
+              <span>订单金额：<b>¥{{ order.total_amount }}</b></span>
+              <div class="order-card__actions">
+                <form method="post" action="{% url 'messaging:start_order' order.number %}">{% csrf_token %}<button class="btn btn-outline" type="submit">联系对方</button></form>
+                <a class="btn btn-primary" href="{% url 'commerce:order_detail' order.number %}">查看详情</a>
+              </div>
+            </div>
+          </div>
+        </article>
+      {% empty %}
+        <div class="orders-empty"><h2>暂无相关订单</h2><p>调整订单角色或状态筛选后再试。</p><a class="btn btn-primary" href="{% url 'products:product_list' %}">去逛商品</a></div>
+      {% endfor %}
+    </div>
+  </main>
+</div>
+{% endblock %}

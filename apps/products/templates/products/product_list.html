@@ -1,0 +1,40 @@
+{% extends "layouts/application.html" %}
+{% load static %}
+
+{% block title %}商品搜索 · {{ site_name }}{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'products/css/marketplace.css' %}?v=37">{% endblock %}
+
+{% block content %}
+<section class="site-container market-list">
+  <header><h1>商品浏览与搜索</h1><p>当前共 {{ page.paginator.count }} 件在售商品。</p></header>
+  <form method="get" class="market-filters">
+    {% for field in form %}
+      <label>{{ field.label }} {{ field }} {{ field.errors }}</label>
+    {% endfor %}
+    <button type="submit">筛选</button>
+    <a href="{% url 'products:product_list' %}">清空</a>
+  </form>
+
+  {% if page.object_list %}
+    <div class="market-products__grid market-products__grid--{{ view_mode }}">
+      {% for product in page.object_list %}{% include "products/includes/product_card.html" with product=product %}{% endfor %}
+    </div>
+  {% else %}
+    <section class="market-empty">
+      <h2>没有找到符合条件的商品</h2>
+      <p>可以调整筛选条件，或看看下面的热门商品。</p>
+    </section>
+    <div class="market-products__grid">
+      {% for product in fallback_products %}{% include "products/includes/product_card.html" with product=product %}{% empty %}<p>暂时没有在售商品。</p>{% endfor %}
+    </div>
+  {% endif %}
+
+  {% if page.paginator.num_pages > 1 %}
+  <nav class="market-pagination" aria-label="商品分页">
+    {% if page.has_previous %}<a href="?{% if query_params %}{{ query_params }}&{% endif %}page={{ page.previous_page_number }}">上一页</a>{% endif %}
+    <span>第 {{ page.number }} / {{ page.paginator.num_pages }} 页</span>
+    {% if page.has_next %}<a href="?{% if query_params %}{{ query_params }}&{% endif %}page={{ page.next_page_number }}">下一页</a>{% endif %}
+  </nav>
+  {% endif %}
+</section>
+{% endblock %}

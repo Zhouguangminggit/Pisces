@@ -1,0 +1,157 @@
+{% extends "layouts/application.html" %}
+{% load static %}
+
+{% block title %}交易配置预览 · {{ site_name }}{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'platform_settings/css/configuration-preview.css' %}">{% endblock %}
+
+{% block content %}
+<div class="site-container config-preview">
+  <header class="config-preview__header">
+    <div>
+      <p>STAFF CONFIGURATION PREVIEW</p>
+      <h1>交易基础配置预览</h1>
+      <p>此页面仅后台员工可访问，用于核对后台配置是否已进入 Web 查询链路。</p>
+    </div>
+    <a href="{% url 'admin:index' %}">返回管理后台</a>
+  </header>
+
+  <section>
+    <h2>平台参数</h2>
+    {% if platform_setting %}
+      <dl class="config-preview__facts">
+        <div><dt>平台名称</dt><dd>{{ platform_setting.site_name }}</dd></div>
+        <div><dt>客服联系方式</dt><dd>{{ platform_setting.customer_service|default:"未配置" }}</dd></div>
+        <div><dt>默认运费</dt><dd>¥{{ platform_setting.default_shipping_fee }}</dd></div>
+        <div><dt>支付超时</dt><dd>{{ platform_setting.order_payment_timeout_minutes }} 分钟</dd></div>
+        <div><dt>自动收货</dt><dd>{{ platform_setting.auto_receive_days }} 天</dd></div>
+        <div><dt>售后期限</dt><dd>{{ platform_setting.after_sale_days }} 天</dd></div>
+      </dl>
+    {% else %}
+      <p class="config-preview__empty">尚未配置平台参数，请先运行初始化命令或在后台新增。</p>
+    {% endif %}
+  </section>
+
+  <section>
+    <h2>商品类目</h2>
+    <table>
+      <thead><tr><th>名称</th><th>标识</th><th>上级</th><th>状态</th><th>排序</th></tr></thead>
+      <tbody>
+      {% for item in categories %}
+        <tr><td>{{ item.name }}</td><td>{{ item.slug }}</td><td>{{ item.parent|default:"一级类目" }}</td><td>{{ item.is_enabled|yesno:"启用,停用" }}</td><td>{{ item.sort_order }}</td></tr>
+      {% empty %}<tr><td colspan="5">暂无商品类目</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </section>
+
+  <div class="config-preview__columns">
+    <section>
+      <h2>瑕疵等级</h2>
+      <table>
+        <thead><tr><th>名称</th><th>编码</th><th>判定标准</th><th>状态</th></tr></thead>
+        <tbody>
+        {% for item in defect_levels %}
+          <tr><td>{{ item.name }}</td><td>{{ item.code }}</td><td>{{ item.description }}</td><td>{{ item.is_enabled|yesno:"启用,停用" }}</td></tr>
+        {% empty %}<tr><td colspan="4">暂无瑕疵等级</td></tr>{% endfor %}
+        </tbody>
+      </table>
+    </section>
+    <section>
+      <h2>瑕疵类型</h2>
+      <table>
+        <thead><tr><th>名称</th><th>说明</th><th>状态</th></tr></thead>
+        <tbody>
+        {% for item in defect_types %}
+          <tr><td>{{ item.name }}</td><td>{{ item.description|default:"—" }}</td><td>{{ item.is_enabled|yesno:"启用,停用" }}</td></tr>
+        {% empty %}<tr><td colspan="3">暂无瑕疵类型</td></tr>{% endfor %}
+        </tbody>
+      </table>
+    </section>
+  </div>
+
+  <div class="config-preview__columns">
+    <section>
+      <h2>商品属性标签</h2>
+      <table>
+        <thead><tr><th>名称</th><th>类目</th><th>状态</th></tr></thead>
+        <tbody>
+        {% for item in attribute_tags %}
+          <tr><td>{{ item.name }}</td><td>{{ item.category|default:"全局" }}</td><td>{{ item.is_enabled|yesno:"启用,停用" }}</td></tr>
+        {% empty %}<tr><td colspan="3">暂无商品属性标签</td></tr>{% endfor %}
+        </tbody>
+      </table>
+    </section>
+    <section>
+      <h2>地区</h2>
+      <table>
+        <thead><tr><th>名称</th><th>代码</th><th>上级</th><th>状态</th></tr></thead>
+        <tbody>
+        {% for item in regions %}
+          <tr><td>{{ item.name }}</td><td>{{ item.code }}</td><td>{{ item.parent|default:"顶级地区" }}</td><td>{{ item.is_enabled|yesno:"启用,停用" }}</td></tr>
+        {% empty %}<tr><td colspan="4">暂无地区数据</td></tr>{% endfor %}
+        </tbody>
+      </table>
+    </section>
+  </div>
+
+  <section>
+    <h2>购买须知版本</h2>
+    {% for item in purchase_notices %}
+      <article class="config-preview__notice">
+        <strong>{{ item.title }} v{{ item.version }}</strong>
+        <span>{{ item.is_active|yesno:"当前生效,未生效" }}</span>
+        <p>{{ item.content|linebreaksbr }}</p>
+      </article>
+    {% empty %}<p class="config-preview__empty">暂无购买须知</p>{% endfor %}
+  </section>
+
+  <div class="config-preview__columns">
+    <section>
+      <h2>功能开关</h2>
+      <table>
+        <thead><tr><th>名称</th><th>功能键</th><th>状态</th></tr></thead>
+        <tbody>
+        {% for item in feature_flags %}
+          <tr><td>{{ item.name }}</td><td>{{ item.key }}</td><td>{{ item.is_enabled|yesno:"开启,关闭" }}</td></tr>
+        {% empty %}<tr><td colspan="3">暂无功能开关</td></tr>{% endfor %}
+        </tbody>
+      </table>
+    </section>
+    <section>
+      <h2>敏感词（仅员工可见）</h2>
+      <table>
+        <thead><tr><th>敏感词</th><th>替换文本</th><th>状态</th></tr></thead>
+        <tbody>
+        {% for item in sensitive_words %}
+          <tr><td>{{ item.word }}</td><td>{{ item.replacement }}</td><td>{{ item.is_enabled|yesno:"启用,停用" }}</td></tr>
+        {% empty %}<tr><td colspan="3">暂无敏感词</td></tr>{% endfor %}
+        </tbody>
+      </table>
+    </section>
+  </div>
+
+  <section>
+    <h2>首页 Banner</h2>
+    <table>
+      <thead><tr><th>标题</th><th>跳转</th><th>展示时间</th><th>状态</th></tr></thead>
+      <tbody>{% for item in banners %}<tr><td>{{ item.title }}</td><td>{{ item.target_path|default:"无" }}</td><td>{{ item.starts_at|default:"立即" }} - {{ item.ends_at|default:"长期" }}</td><td>{{ item.is_enabled|yesno:"启用,停用" }}</td></tr>{% empty %}<tr><td colspan="4">暂无 Banner</td></tr>{% endfor %}</tbody>
+    </table>
+  </section>
+
+  <section>
+    <h2>公告与推荐位</h2>
+    <table>
+      <thead><tr><th>类型</th><th>名称</th><th>规则/位置</th><th>状态</th></tr></thead>
+      <tbody>
+      {% for item in announcements %}<tr><td>公告</td><td>{{ item.title }}</td><td>{{ item.get_placement_display }}</td><td>{{ item.is_enabled|yesno:"启用,停用" }}</td></tr>{% endfor %}
+      {% for item in recommendation_slots %}<tr><td>推荐位</td><td>{{ item.title }}</td><td>{{ item.get_strategy_display }} / {{ item.max_items }} 件</td><td>{{ item.is_enabled|yesno:"启用,停用" }}</td></tr>{% endfor %}
+      {% if not announcements and not recommendation_slots %}<tr><td colspan="4">暂无公告或推荐位</td></tr>{% endif %}
+      </tbody>
+    </table>
+  </section>
+
+  <section>
+    <h2>商品 FAQ</h2>
+    {% for item in product_faqs %}<details><summary>{{ item.question }} · {{ item.category|default:"全局" }} · {{ item.is_enabled|yesno:"启用,停用" }}</summary><p>{{ item.answer }}</p></details>{% empty %}<p class="config-preview__empty">暂无商品 FAQ</p>{% endfor %}
+  </section>
+</div>
+{% endblock %}

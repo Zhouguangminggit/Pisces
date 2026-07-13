@@ -1,0 +1,17 @@
+{% extends "layouts/application.html" %}
+{% load static %}
+{% block title %}确认订单 · {{ site_name }}{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'commerce/css/commerce.css' %}">{% endblock %}
+{% block content %}
+<section class="site-container commerce-shell">
+  <header><h1>确认订单</h1><p>跨卖家商品会拆分为多个子订单，并统一支付。</p></header>
+  <div class="commerce-list">{% for item in items %}<article><div><h2>{{ item.product.title }}</h2><p>卖家：{{ item.product.seller.display_name }}</p><strong>¥{{ item.product.price }}</strong></div></article>{% endfor %}</div>
+  <form method="post" class="commerce-form">
+    {% csrf_token %}
+    {{ form.non_field_errors }}
+    {% for field in form %}<label>{{ field.label }} {{ field }} {{ field.errors }}</label>{% endfor %}
+    {% if notice %}<details open><summary>{{ notice.title }} v{{ notice.version }}</summary><p>{{ notice.content|linebreaksbr }}</p></details>{% else %}<p>平台尚未配置购买须知，当前无法下单。</p>{% endif %}
+    <button type="submit" {% if not notice %}disabled{% endif %}>提交订单并前往支付</button>
+  </form>
+</section>
+{% endblock %}

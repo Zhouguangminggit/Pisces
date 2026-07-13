@@ -1,0 +1,20 @@
+{% extends "layouts/application.html" %}
+{% load static %}
+
+{% block title %}编辑收货地址 · {{ site_name }}{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'accounts/css/profile.css' %}">{% endblock %}
+
+{% block content %}
+<section class="site-container profile-shell">
+  <aside class="profile-summary"><h1>编辑收货地址</h1><p>请选择后台已启用的地区。</p></aside>
+  <div class="profile-content">
+    <section class="profile-editor">
+      <form method="post" class="profile-form">
+        {% csrf_token %}
+        {% include "accounts/form_fields.html" with form=form %}
+        <div class="profile-actions"><button class="profile-save" type="submit">保存地址</button></div>
+      </form>
+    </section>
+  </div>
+</section>
+{% endblock %}

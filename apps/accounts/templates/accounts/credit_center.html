@@ -1,0 +1,32 @@
+{% extends "layouts/application.html" %}
+{% load static %}
+
+{% block title %}信用中心 · {{ site_name }}{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'accounts/css/profile.css' %}">{% endblock %}
+
+{% block content %}
+<section class="site-container profile-shell">
+  <aside class="profile-summary">
+    <p class="section-kicker">CREDIT CENTER</p>
+    <h1>信用分 {{ credit.score }}</h1>
+    <dl>
+      <div><dt>买入</dt><dd>{{ trade_stat.bought_count }} 件 / ¥{{ trade_stat.bought_amount }}</dd></div>
+      <div><dt>卖出</dt><dd>{{ trade_stat.sold_count }} 件 / ¥{{ trade_stat.sold_amount }}</dd></div>
+      <div><dt>好评率</dt><dd>{{ trade_stat.positive_rate }}%</dd></div>
+    </dl>
+  </aside>
+  <div class="profile-content">
+    <section class="profile-editor">
+      <h2>信用记录</h2>
+      <table>
+        <thead><tr><th>时间</th><th>来源</th><th>原因</th><th>变动</th><th>余额</th></tr></thead>
+        <tbody>
+        {% for entry in entries %}
+          <tr><td>{{ entry.created_at|date:"Y-m-d H:i" }}</td><td>{{ entry.get_source_display }}</td><td>{{ entry.reason }}</td><td>{{ entry.delta }}</td><td>{{ entry.balance }}</td></tr>
+        {% empty %}<tr><td colspan="5">暂无信用记录</td></tr>{% endfor %}
+        </tbody>
+      </table>
+    </section>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,14 @@
+<article class="market-product-card">
+  <a href="{% url 'products:product_detail' product.pk %}">
+    {% with image=product.images.first %}
+      {% if image %}<img src="{{ image.image.url }}" alt="{{ product.title }}">{% else %}<div class="market-product-card__placeholder">暂无图片</div>{% endif %}
+    {% endwith %}
+    <div class="market-product-card__body">
+      <p><span>{{ product.get_transfer_count_display }}</span> <span>{{ product.defect_level }}</span></p>
+      <h3>{{ product.title }}</h3>
+      <p>{{ product.defect_description|truncatechars:55 }}</p>
+      <strong>¥{{ product.price }}</strong>
+      <small>{{ product.region }} · 浏览 {{ product.view_count }}</small>
+    </div>
+  </a>
+</article>

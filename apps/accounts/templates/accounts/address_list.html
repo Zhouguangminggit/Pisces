@@ -1,0 +1,34 @@
+{% extends "layouts/application.html" %}
+{% load static %}
+
+{% block title %}收货地址 · {{ site_name }}{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'accounts/css/profile.css' %}">{% endblock %}
+
+{% block content %}
+<section class="site-container profile-shell">
+  <aside class="profile-summary">
+    <p class="section-kicker">SHIPPING ADDRESSES</p>
+    <h1>收货地址</h1>
+    <p>订单创建后会保存地址快照，后续修改不会改变历史订单。</p>
+    <a class="profile-save" href="{% url 'accounts:address_create' %}">新增地址</a>
+  </aside>
+  <div class="profile-content">
+    {% for address in addresses %}
+      <section class="profile-editor">
+        <h2>{{ address.recipient_name }} {% if address.is_default %}<small>默认</small>{% endif %}</h2>
+        <p>{{ address.region }} {{ address.detail }}</p>
+        <p>{{ address.phone }}{% if address.postal_code %} · {{ address.postal_code }}{% endif %}</p>
+        <div class="profile-actions">
+          <a href="{% url 'accounts:address_edit' address.pk %}">编辑</a>
+          {% if not address.is_default %}
+            <form method="post" action="{% url 'accounts:address_set_default' address.pk %}">{% csrf_token %}<button type="submit">设为默认</button></form>
+          {% endif %}
+          <form method="post" action="{% url 'accounts:address_delete' address.pk %}">{% csrf_token %}<button type="submit">删除</button></form>
+        </div>
+      </section>
+    {% empty %}
+      <section class="profile-editor"><h2>暂无收货地址</h2><p>请先新增地址后再进行交易。</p></section>
+    {% endfor %}
+  </div>
+</section>
+{% endblock %}

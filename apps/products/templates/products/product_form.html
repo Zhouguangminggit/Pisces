@@ -1,0 +1,162 @@
+{% extends "layouts/application.html" %}
+{% load static %}
+{% block title %}{% if is_new %}发布商品{% else %}编辑商品{% endif %} · {{ site_name }}{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'products/css/product-form.css' %}?v=3">{% endblock %}
+
+{% block content %}
+<div class="publish-page">
+  <nav class="publish-breadcrumb" aria-label="面包屑">
+    <a href="{% url 'home' %}">首页</a><span>/</span><strong>{% if is_new %}发布商品{% else %}编辑商品{% endif %}</strong>
+  </nav>
+
+  <aside class="publish-notice">
+    <span class="publish-notice__icon" aria-hidden="true">⚑</span>
+    <strong>发布须知：</strong>
+    <span>平台仅售三手及以上残次品，请如实描述商品瑕疵与缺陷，透明交易更容易成交</span>
+    <a href="{% url 'blog:post_list' %}">查看《平台发布规范》</a>
+  </aside>
+
+  <div class="publish-layout">
+    <main class="publish-main">
+      <form method="post" enctype="multipart/form-data" class="publish-form" novalidate>
+        {% csrf_token %}
+        {{ form.non_field_errors }}
+
+        <section class="publish-section publish-section--images">
+          <div class="publish-section__title">
+            <b>1.</b><strong>商品图片</strong><span class="required">*</span>
+            <small>请上传商品实物破损图，最多9张，首图将作为商品主图</small>
+          </div>
+          {{ formset.management_form }}{{ formset.non_form_errors }}
+          <div class="publish-images__grid">
+            {% for image_form in formset %}
+              <label class="publish-images__slot{% if image_form.instance.image %} has-image{% endif %}">
+                {{ image_form.id }}
+                {% if image_form.instance.image %}
+                  <img src="{{ image_form.instance.image.url }}" alt="已上传商品图片">
+                {% else %}
+                  <img alt="图片预览" hidden>
+                {% endif %}
+                <span class="publish-images__empty">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7.5h3l1.3-2h7.4l1.3 2h3v11H4z"/><circle cx="12" cy="13" r="3.2"/></svg>
+                  <em>{% if forloop.first %}选择主图{% else %}+{% endif %}</em>
+                </span>
+                {{ image_form.image }}
+                {{ image_form.image_type.as_hidden }}
+                {{ image_form.caption.as_hidden }}
+                {{ image_form.sort_order.as_hidden }}
+                {% if image_form.instance.image %}<span class="publish-delete">{{ image_form.DELETE }} 删除</span>{% endif %}
+                {{ image_form.errors }}
+              </label>
+            {% endfor %}
+          </div>
+        </section>
+
+        <section class="publish-section">
+          <label class="publish-section__title" for="{{ form.title.id_for_label }}"><b>2.</b><strong>商品标题</strong><span class="required">*</span></label>
+          <div class="publish-control publish-control--counted">
+            {{ form.title }}<span class="char-count" data-count-for="{{ form.title.id_for_label }}">0/100</span>
+          </div>
+          {{ form.title.errors }}
+        </section>
+
+        <div class="publish-row publish-row--category">
+          <section class="publish-section">
+            <label class="publish-section__title" for="{{ form.category.id_for_label }}"><b>3.</b><strong>商品分类</strong><span class="required">*</span></label>
+            <div class="publish-control publish-control--select">{{ form.category }}</div>
+            {{ form.category.errors }}
+          </section>
+          <section class="publish-section">
+            <div class="publish-section__title"><b>4.</b><strong>商色分类</strong><span class="required">*</span><span class="help-dot" title="请选择商品转手次数与实际瑕疵程度">i</span></div>
+            <div class="publish-choice-line">
+              <div class="publish-control publish-control--select">{{ form.transfer_count }}</div>
+              <div class="publish-control publish-control--select">{{ form.defect_level }}</div>
+            </div>
+            <small class="publish-hint">成色越差，价格越低，越容易卖出</small>
+            {{ form.transfer_count.errors }}{{ form.defect_level.errors }}
+          </section>
+        </div>
+
+        <div class="publish-row">
+          <section class="publish-section">
+            <label class="publish-section__title" for="{{ form.price.id_for_label }}"><b>5.</b><strong>价格</strong><span class="required">*</span></label>
+            <div class="publish-control publish-control--price"><span>¥</span>{{ form.price }}<em>元</em></div>
+            <small class="publish-hint">几毛钱起卖，建议几毛到十几元更容易成交</small>
+            {{ form.price.errors }}
+          </section>
+          <section class="publish-section">
+            <label class="publish-section__title" for="{{ form.region.id_for_label }}"><b>6.</b><strong>所在地</strong><span class="required">*</span></label>
+            <div class="publish-control publish-control--select">{{ form.region }}</div>
+            {{ form.region.errors }}
+          </section>
+        </div>
+
+        <div class="publish-row">
+          <section class="publish-section">
+            <label class="publish-section__title" for="{{ form.description.id_for_label }}"><b>7.</b><strong>详细描述</strong><span class="required">*</span></label>
+            <div class="publish-control publish-control--counted">{{ form.description }}<span class="char-count" data-count-for="{{ form.description.id_for_label }}">0/2000</span></div>
+            {{ form.description.errors }}
+          </section>
+          <section class="publish-section">
+            <label class="publish-section__title" for="{{ form.usage_history.id_for_label }}"><b>8.</b><strong>缺失配件</strong></label>
+            <div class="publish-control">{{ form.usage_history }}</div>
+            {{ form.usage_history.errors }}
+          </section>
+        </div>
+
+        <div class="publish-row">
+          <section class="publish-section">
+            <label class="publish-section__title" for="{{ form.functional_status.id_for_label }}"><b>9.</b><strong>功能状态</strong><span class="required">*</span></label>
+            <div class="publish-control">{{ form.functional_status }}</div>
+            {{ form.functional_status.errors }}
+          </section>
+          <section class="publish-section">
+            <div class="publish-section__title"><b>10.</b><strong>交易方式</strong><span class="required">*</span></div>
+            <div class="publish-choice-group publish-choice-group--shipping">{{ form.shipping_method }}</div>
+            {{ form.shipping_method.errors }}
+          </section>
+        </div>
+
+        <details class="publish-more"{% if form.errors %} open{% endif %}>
+          <summary>补充商品信息 <span>填写越完整，买家决策越快</span></summary>
+          <div class="publish-more__body">
+            <div class="publish-row">
+              <section class="publish-section"><label for="{{ form.original_price.id_for_label }}">商品原价 <small>选填</small></label><div class="publish-control">{{ form.original_price }}</div>{{ form.original_price.errors }}</section>
+              <section class="publish-section"><label for="{{ form.purchase_channel.id_for_label }}">购买渠道 <small>选填</small></label><div class="publish-control">{{ form.purchase_channel }}</div>{{ form.purchase_channel.errors }}</section>
+            </div>
+            <section class="publish-section"><strong>瑕疵类型</strong><div class="publish-choice-group publish-choice-group--tags">{{ form.defect_types }}</div>{{ form.defect_types.errors }}</section>
+            <section class="publish-section"><label for="{{ form.defect_description.id_for_label }}">瑕疵补充说明 <small>选填</small></label><div class="publish-control">{{ form.defect_description }}</div>{{ form.defect_description.errors }}</section>
+            {% if form.attribute_tags.field.queryset.exists %}<section class="publish-section"><strong>属性标签</strong><div class="publish-choice-group publish-choice-group--tags">{{ form.attribute_tags }}</div>{{ form.attribute_tags.errors }}</section>{% else %}{{ form.attribute_tags.as_hidden }}{% endif %}
+          </div>
+        </details>
+
+        {% if force_review %}<p class="publish-review-warning">在售商品修改后需要重新提交审核。</p>{% endif %}
+        <label class="publish-agreement"><input type="checkbox" required> 我已阅读并同意<a href="{% url 'blog:post_list' %}">《平台发布规范》</a>，承诺所发布商品信息真实准确。</label>
+        <div class="publish-actions">
+          <button class="btn-draft" type="submit" name="action" value="draft">存为草稿</button>
+          <button class="btn-submit" type="submit" name="action" value="submit">{% if force_review %}保存并重新审核{% else %}发布商品{% endif %}</button>
+        </div>
+      </form>
+    </main>
+
+    <aside class="publish-tips">
+      <section class="publish-tips-card">
+        <h2>◉ 发布小贴士</h2>
+        <ul>
+          <li><i>◇</i><div><strong>真实透明</strong><span>如实描述瑕疵和缺陷，买家更信任</span></div></li>
+          <li><i>▧</i><div><strong>图片清晰</strong><span>多角度展示破损细节，避免纠纷</span></div></li>
+          <li><i>¥</i><div><strong>价格合理</strong><span>成色越差价格越低，更容易卖出</span></div></li>
+          <li><i>◌</i><div><strong>及时回复</strong><span>发布后保持在线，及时回复买家咨询</span></div></li>
+        </ul>
+      </section>
+      <section class="publish-tips-card publish-tips-card--trust">
+        <h2>越透明，越容易成交</h2>
+        <p>在叠鱼，买家更关注商品的真实状况。把瑕疵和缺陷说清楚，反而更容易被理解和购买。</p>
+        <ul class="publish-checks"><li>✓ 如实描述，减少纠纷</li><li>✓ 透明交易，提升信任</li><li>✓ 低价实惠，更快卖出</li></ul>
+      </section>
+    </aside>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}<script src="{% static 'products/js/product-form.js' %}?v=1" defer></script>{% endblock %}

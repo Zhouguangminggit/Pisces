@@ -1,0 +1,19 @@
+{% extends "layouts/application.html" %}
+{% load static %}
+{% block title %}浏览足迹 · {{ site_name }}{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'products/css/account-products.css' %}">{% endblock %}
+{% block content %}
+<div class="account-layout">
+  {% include "components/account_sidebar.html" with account_section="history" %}
+  <main class="account-content">
+    <header class="account-content__header"><div><h1>浏览足迹</h1><p>按最近浏览时间排列</p></div></header>
+    <div class="account-history">
+      {% for record in records %}
+        <div><time datetime="{{ record.last_viewed_at|date:'c' }}">{{ record.last_viewed_at|date:"m-d H:i" }}</time>{% include "products/includes/product_card.html" with product=record.product %}</div>
+      {% empty %}
+        <div class="account-empty"><h2>暂无浏览足迹</h2><p>浏览过的商品会记录在这里。</p></div>
+      {% endfor %}
+    </div>
+  </main>
+</div>
+{% endblock %}

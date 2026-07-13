@@ -1,0 +1,48 @@
+{% extends "layouts/application.html" %}
+{% load static %}
+{% block title %}消息中心 · {{ site_name }}{% endblock %}
+{% block extra_css %}
+  <link rel="stylesheet" href="{% static 'products/css/account-products.css' %}">
+  <link rel="stylesheet" href="{% static 'notifications_center/css/list.css' %}">
+{% endblock %}
+{% block content %}
+<div class="account-layout">
+  {% include "components/account_sidebar.html" with account_section="messages" %}
+  <main class="account-content notifications-page">
+    <header class="notifications-heading">
+      <div><h1>消息中心</h1><p>{{ notification_unread_count|default:0 }} 条未读消息 · <a href="{% url 'messaging:conversation_list' %}">{{ private_unread_count|default:0 }} 条未读私信</a></p></div>
+      <form method="post" action="{% url 'notifications_center:mark_all_read' %}">{% csrf_token %}<button class="btn btn-outline" type="submit">全部标为已读</button></form>
+    </header>
+    <nav class="notifications-tabs" aria-label="通知筛选">
+      <a href="?status=all"{% if status == "all" %} aria-current="page"{% endif %}>全部</a>
+      <a href="?status=unread"{% if status == "unread" %} aria-current="page"{% endif %}>未读</a>
+      <a href="?status=read"{% if status == "read" %} aria-current="page"{% endif %}>已读</a>
+      <a href="{% url 'messaging:conversation_list' %}">私信会话</a>
+    </nav>
+    <div class="notifications-list">
+      {% for notification in page %}
+        <article class="notification-item{% if notification.unread %} notification-item--unread{% endif %}">
+          <div class="notification-item__icon" aria-hidden="true">鱼</div>
+          <div class="notification-item__content">
+            <strong>{{ notification.verb }}</strong>
+            {% if notification.description %}<p>{{ notification.description }}</p>{% endif %}
+            <time datetime="{{ notification.timestamp|date:'c' }}">{{ notification.timestamp|date:"Y-m-d H:i" }}</time>
+          </div>
+          <form method="post" action="{% if notification.unread %}{% url 'notifications_center:mark_read' notification.pk %}{% else %}{% url 'notifications_center:mark_unread' notification.pk %}{% endif %}">
+            {% csrf_token %}<button class="btn btn-outline" type="submit">{% if notification.unread %}标为已读{% else %}标为未读{% endif %}</button>
+          </form>
+        </article>
+      {% empty %}
+        <div class="notifications-empty"><h2>暂无通知</h2><p>订单、售后和平台消息会显示在这里。</p></div>
+      {% endfor %}
+    </div>
+    {% if page.paginator.num_pages > 1 %}
+      <nav class="notifications-pagination" aria-label="通知分页">
+        {% if page.has_previous %}<a href="?status={{ status }}&page={{ page.previous_page_number }}">上一页</a>{% endif %}
+        <span>第 {{ page.number }} / {{ page.paginator.num_pages }} 页</span>
+        {% if page.has_next %}<a href="?status={{ status }}&page={{ page.next_page_number }}">下一页</a>{% endif %}
+      </nav>
+    {% endif %}
+  </main>
+</div>
+{% endblock %}

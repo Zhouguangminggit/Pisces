@@ -4,18 +4,33 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#66793a">
+    <meta name="theme-color" content="#00BCA5">
     <title>{% block title %}{{ site_name }}{% endblock %}</title>
-    <link rel="stylesheet" href="{% static 'css/foundation.css' %}">
+    <link rel="stylesheet" href="{% static 'css/global.css' %}">
     <link rel="stylesheet" href="{% static 'css/components/site-shell.css' %}">
     {% block extra_css %}{% endblock %}
   </head>
   <body class="{% block body_class %}site-page{% endblock %}">
-    {% block site_header %}{% include "components/site_header.html" %}{% endblock %}
-    <main class="{% block main_class %}site-main{% endblock %}">
+    {% block site_header %}
+      {% include "components/site_header.html" %}
+    {% endblock %}
+    
+    {% if global_announcements %}
+      <div class="site-container">
+        <aside class="site-announcements" aria-label="平台公告">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+          {% for item in global_announcements %}
+            <span><strong>公告：{{ item.title }}</strong> {{ item.body|truncatechars:100 }} {% if item.target_path %}<a href="{{ item.target_path }}">查看详情 ›</a>{% endif %}</span>
+          {% endfor %}
+        </aside>
+      </div>
+    {% endif %}
+
+    <main class="{% block main_class %}site-main site-container{% endblock %}">
       {% include "components/messages.html" %}
       {% block content %}{% endblock %}
     </main>
+    
     <script defer src="{% static 'js/core.js' %}"></script>
     {% block extra_js %}{% endblock %}
   </body>

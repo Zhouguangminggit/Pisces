@@ -1,0 +1,25 @@
+{% extends "layouts/application.html" %}
+{% load static %}
+{% block title %}售后 {{ refund.number }} · {{ site_name }}{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'commerce/css/commerce.css' %}">{% endblock %}
+{% block content %}
+<section class="commerce-shell">
+  <h1>售后 {{ refund.number }}</h1>
+  <dl>
+    <div><dt>当前状态</dt><dd>{{ refund.get_status_display }}</dd></div>
+    <div><dt>关联订单</dt><dd><a href="{% url 'commerce:order_detail' refund.order.number %}">{{ refund.order.number }}</a></dd></div>
+    <div><dt>退款金额</dt><dd>¥{{ refund.refund_amount }}</dd></div>
+    <div><dt>申请原因</dt><dd>{{ refund.reason }}</dd></div>
+    <div><dt>卖家说明</dt><dd>{{ refund.seller_response|default:"—" }}</dd></div>
+    <div><dt>平台裁决</dt><dd>{{ refund.platform_decision|default:"—" }}</dd></div>
+  </dl>
+  <section><h2>证据材料</h2>{% for item in refund.evidence.all %}<p><a href="{{ item.file.url }}" target="_blank" rel="noopener">证据 {{ forloop.counter }}</a> {{ item.description }}</p>{% endfor %}</section>
+  <section><h2>处理记录</h2>{% for log in refund.logs.all %}<p>{{ log.created_at|date:"Y-m-d H:i:s" }} · {{ log.action }}{% if log.note %}：{{ log.note }}{% endif %}</p>{% endfor %}</section>
+  {% if user == refund.seller and refund.status == "pending_seller" %}
+    <form method="post" action="{% url 'after_sales:seller_decision' refund.number %}" class="commerce-form">{% csrf_token %}{% for field in seller_form %}<label>{{ field.label }} {{ field }}</label>{% endfor %}<button type="submit">提交处理结果</button></form>
+  {% endif %}
+  {% if user == refund.buyer and refund.status == "seller_rejected" %}
+    <form method="post" action="{% url 'after_sales:refund_appeal' refund.number %}" class="commerce-form">{% csrf_token %}{% for field in appeal_form %}<label>{{ field.label }} {{ field }}</label>{% endfor %}<button type="submit">申请平台介入</button></form>
+  {% endif %}
+</section>
+{% endblock %}

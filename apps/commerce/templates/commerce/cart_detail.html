@@ -1,0 +1,31 @@
+{% extends "layouts/application.html" %}
+{% load static %}
+{% block title %}购物车 · {{ site_name }}{% endblock %}
+{% block extra_css %}
+  <link rel="stylesheet" href="{% static 'products/css/account-products.css' %}">
+  <link rel="stylesheet" href="{% static 'commerce/css/commerce.css' %}">
+{% endblock %}
+{% block content %}
+<div class="account-layout">
+{% include "components/account_sidebar.html" with account_section="cart" %}
+<section class="commerce-shell account-content">
+  <header><h1>购物车</h1><p>残次品均为单件库存，每件商品数量固定为 1。</p></header>
+  <div class="commerce-list">
+  {% for item in items %}
+    <article>
+      {% with image=item.product.images.first %}{% if image %}<img src="{{ image.image.url }}" alt="" width="140">{% endif %}{% endwith %}
+      <div><h2><a href="{% url 'products:product_detail' item.product.pk %}">{{ item.product.title }}</a></h2><p>{{ item.product.seller.display_name }} · {{ item.product.get_status_display }}</p><strong>¥{{ item.product.price }}</strong></div>
+      <form method="post" action="{% url 'commerce:cart_remove' item.pk %}">{% csrf_token %}<button type="submit">删除</button></form>
+    </article>
+  {% empty %}
+    <div class="account-empty-state">
+      <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
+      <h3>购物车为空</h3>
+      <p>快去挑选心仪的残次品吧，几毛钱也能买到好物！</p>
+    </div>
+  {% endfor %}
+  </div>
+  {% if available_items %}<footer><strong>可结算金额：¥{{ total }}</strong><a href="{% url 'commerce:checkout' %}">去结算</a></footer>{% endif %}
+</section>
+</div>
+{% endblock %}

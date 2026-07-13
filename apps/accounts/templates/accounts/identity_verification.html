@@ -1,0 +1,38 @@
+{% extends "layouts/application.html" %}
+{% load static %}
+
+{% block title %}实名认证 · {{ site_name }}{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'accounts/css/profile.css' %}">{% endblock %}
+
+{% block content %}
+<section class="site-container profile-shell">
+  <aside class="profile-summary">
+    <p class="section-kicker">IDENTITY VERIFICATION</p>
+    <h1>实名认证</h1>
+    <p>证件号码加密保存，后台只展示脱敏号码。材料仅用于人工审核。</p>
+    {% if verification %}
+      <dl>
+        <div><dt>审核状态</dt><dd>{{ verification.get_status_display }}</dd></div>
+        <div><dt>证件号码</dt><dd>{{ verification.masked_document_number }}</dd></div>
+        <div><dt>提交时间</dt><dd>{{ verification.submitted_at|date:"Y-m-d H:i"|default:"尚未提交" }}</dd></div>
+      </dl>
+      {% if verification.rejection_reason %}<p>拒绝原因：{{ verification.rejection_reason }}</p>{% endif %}
+    {% endif %}
+  </aside>
+  <div class="profile-content">
+    <section class="profile-editor">
+      {% if form %}
+        <h2>{% if verification %}重新提交认证{% else %}提交认证资料{% endif %}</h2>
+        <form method="post" enctype="multipart/form-data" class="profile-form">
+          {% csrf_token %}
+          {% include "accounts/form_fields.html" with form=form %}
+          <div class="profile-actions"><button class="profile-save" type="submit">提交审核</button></div>
+        </form>
+      {% else %}
+        <h2>认证已经通过</h2>
+        <p>认证资料如需变更，请联系平台客服。</p>
+      {% endif %}
+    </section>
+  </div>
+</section>
+{% endblock %}

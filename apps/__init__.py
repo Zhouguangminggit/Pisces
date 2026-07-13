@@ -1,1 +1,1 @@
-"""DjangoHarness application packages."""
+"""叠鱼 application packages."""

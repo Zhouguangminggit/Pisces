@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="assets/djangoharness.png" alt="DjangoHarness" width="100%">
+  <img src="assets/banner.png" alt="dieyu" width="100%">
 </p>
 
-<p align="center"><strong>让 AI 按统一规范交付 Django 业务代码</strong></p>
+<p align="center"><strong>叠鱼</strong></p>
 
 <p align="center">
   <img alt="Python 3.10-3.13" src="https://img.shields.io/badge/Python-3.10--3.13-3776AB">
@@ -18,107 +18,90 @@
   <img alt="License MIT" src="https://img.shields.io/badge/license-MIT-blue">
 </p>
 
-中文 | [English](README.en.md)
+[中文](README.md) | [English](README.en.md)
 
-# DjangoHarness
+## 核心模块
 
-DjangoHarness 可以简单理解为是基于django框架和harness工程规范构建的一套框架，初心是想构建一套面向ai和agent的底座框架能够快速构建不同业务主题系统
+1. **用户体系** — 注册登录、实名认证、信用评分、账号安全
+1. **商品模块** — 发布、审核、瑕疵标注、分类管理
+1. **交易订单** — 购物车、下单结算、支付、订单跟踪
+1. **售后模块** — 仅退款、纠纷处理、极简售后流程
+1. **消息通知** — IM 即时聊天、系统通知、交易提醒
+1. **标签体系** — 瑕疵类型、商品属性、标签管理
+1. **推荐搜索** — 关键词搜索、多维筛选、个性化推荐
+1. **运营管理** — Banner、专区、公告、数据看板配置
+1. **数据统计** — 用户增长、交易趋势、类目占比、GMV 分析
+1. **帮助中心** — FAQ 管理、平台规则、新用户引导
 
 ## 快速开始
 
-环境要求：Python 3.10～3.13、uv。生产使用 MySQL 8.x 和 Redis 6+；本地默认使用
-SQLite 数据库
+环境要求：Python 3.10～3.13、uv。本地默认使用 SQLite，生产环境支持 MySQL 和 Redis。
 
 ```bash
-# 未安装 uv 时
-查看链接： https://hellowac.github.io/uv-zh-cn/getting-started/installation/
-根据自己电脑型号诸如windows/mac 参考教程安装
-
-# 安装并选择受支持的 Python 版本（3.10、3.11、3.12、3.13 均可），推荐3.10
 uv python install 3.10
 uv python pin 3.10
-
-# 按锁文件安装运行与开发依赖
 uv sync --all-groups --locked
 
-# 准备配置与数据库
-cp .env.example .env
+# 创建并编辑 .env，配置数据库、Redis 等环境变量
+vim .env
 
-# 激活项目环境
-
-mac执行命令： source .venv/bin/activate
-windows执行命令： .venv\Scripts\activate
-
-# 执行数据迁移
 uv run python manage.py migrate
-
-# 创建超级管理员用户
 uv run python manage.py createsuperuser
-
-# 启动开发服务
 uv run python manage.py runserver
+```
 
-# 启动文档服务（独立使用 8001 端口）
+访问地址： <http://127.0.0.1:8000/>
+
+管理后台地址： <http://127.0.0.1:8000/admin/>
+
+## 查看文档
+
+在仓库根目录执行：
+
+```bash
+make docs-build
+```
+
+构建完成后打开 `site/index.html` 即可查看完整文档；
+
+本地开发预览可运行：
+
+```bash
 make docs-serve
 ```
 
-访问主页 <http://127.0.0.1:8000/>
+访问 <http://127.0.0.1:8001/>。
 
-后台地址为 <http://127.0.0.1:8000/admin/>。
+## 媒体渠道
 
-文档站地址为 <http://127.0.0.1:8001/>。
+关注 叠鱼 在各大平台的官方账号，获取最新动态、教程与使用技巧：
 
-## 在 Codex 或 Claude Code 中使用项目 Skill
+| 平台                                                         | 入口                                                         |
+| ------------------------------------------------------------ | ------------------------------------------------------------ |
+| <img src="assets/red-book.svg" width="20" alt="小红书"> 小红书 | [访问小红书](https://www.xiaohongshu.com/explore/6a535ffc000000001101b119) |
+| <img src="assets/tiktok.svg" width="20" alt="抖音"> 抖音     | [打开抖音](#)                                                |
+| <img src="assets/Bilibili.svg" width="20" alt="Bilibili"> Bilibili | [访问 B 站](#)                                               |
+| <img src="assets/gongzhonghao.svg" width="20" alt="微信公众号"> 微信公众号 | [扫码关注](assets/author.jpg)                                |
 
-仓库中的 [`skill/`](skill/) 是由 DjangoHarness Agent 规范整理而成的完整项目 Skill。需要让 Codex 或 Claude Code 按本项目规范开发时：
+## 参与开源
 
-1. 下载或克隆本仓库。
-1. 将完整的 `skill/` 目录上传到 Codex 或 Claude Code 对应的项目、会话或 Skill 导入位置。
-1. 保持目录结构不变，必须同时包含 `SKILL.md`、`references/`、`agents/` 和 `assets/`，不要只上传 `SKILL.md`。
-1. 在任务中明确要求 AI 加载 DjangoHarness Skill，再开始编写或修改业务代码。
+欢迎 Fork 仓库并提交 Pull Request！建议按以下步骤参与：
 
-Skill 会向 AI 提供项目结构、Django 开发、异步任务、数据库和工程质量规范。不同工具版本的 Skill 导入入口可能不同，请以对应客户端当前界面为准。
+1. Fork 本仓库并从最新 `main` 分支创建功能分支。
+1. 本地开发完成后运行 `make check`，确保代码格式、类型检查与测试全部通过。
+1. 如涉及模型变更，请同时提供迁移文件和对应的 `db/*.sql` 参考脚本。
+1. 在 PR 中描述变更动机、主要改动和验证方式。
 
-## 开发命令
+## 联系作者
 
-```bash
-make format  # 自动修复并格式化 Python、Markdown
-make lint    # Ruff、mypy、mdformat、Django system check
-make test    # pytest
-make check   # lint + test
-make docs-serve  # 在 127.0.0.1:8001 启动文档开发服务器
-make docs-build  # 严格模式构建静态文档到 site/
-```
+如果你有任何建设性意见、使用问题，或希望获取更多项目资料，欢迎通过以下方式联系作者：
 
-## 文档导航
+- 项目主页：[https://github.com/Zhouguangminggit/pisces-business](https://github.com/Zhouguangminggit/pisces-business)
+- 扫码添加作者微信：
 
-- [Agent 开发规范](agent-docs/AGENTS.md)
-- [MkDocs + Material 使用与部署](docs/mkdocs/guide.md)
-- [macOS 使用说明](docs/macos/README.md)
-- [Windows 使用说明](docs/windows/README.md)
-- [Celery 使用](docs/celery/README.md)
-- [Docker 部署](deploy/README.md)
-- [工具文档](docs/makefile/README.md)
-- [生产配置](docs/deploy.md)
-
-## 贡献
-
-Fork 仓库并从最新主分支创建主题分支。修改前阅读 Agent 规范；提交前运行 `make check`，模型变更同时提交 migration 和 `db/*.sql`，并在 Pull Request 中说明行为变化和验证结果。
-
-## 联系作者与交流群
-
-如果遇到项目使用、环境配置、工具安装或部署问题，请扫码添加作者微信。也可以扫码加入技术交流群，与其他技术爱好者交流 DjangoHarness 的使用经验和问题。
-
-<table align="center">
-  <tr>
-    <th>作者微信</th>
-    <th>技术交流群</th>
-  </tr>
-  <tr>
-    <td align="center"><img src="assets/author.jpg" alt="作者微信二维码" width="280"></td>
-    <td align="center"><img src="assets/group.jpg" alt="技术交流群二维码" width="280"></td>
-  </tr>
-</table>
+<p align="center">
+  <img src="assets/author.jpg" alt="作者微信二维码" width="280">
+</p>
 
 ## License
 

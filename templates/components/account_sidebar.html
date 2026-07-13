@@ -1,0 +1,13 @@
+<aside class="account-sidebar" aria-label="个人中心导航">
+  <a href="{% url 'accounts:profile' %}"{% if account_section == "profile" %} aria-current="page"{% endif %}>个人中心</a>
+  <a href="{% url 'commerce:order_list' %}"{% if account_section == "orders" %} aria-current="page"{% endif %}>我的订单</a>
+  <a href="{% url 'commerce:cart_detail' %}"{% if account_section == "cart" %} aria-current="page"{% endif %}>购物车</a>
+  <a href="{% url 'products:my_products' %}"{% if account_section == "products" %} aria-current="page"{% endif %}>我的发布</a>
+  <a href="{% url 'products:favorite_list' %}"{% if account_section == "favorites" %} aria-current="page"{% endif %}>我的收藏</a>
+  <a href="{% url 'products:view_history' %}"{% if account_section == "history" %} aria-current="page"{% endif %}>浏览足迹</a>
+  <a href="{% url 'messaging:conversation_list' %}"{% if account_section == "messages" %} aria-current="page"{% endif %}>消息中心{% if total_message_unread_count %}<span>{{ total_message_unread_count }}</span>{% endif %}</a>
+  <a href="{% url 'after_sales:refund_list' %}"{% if account_section == "after_sales" %} aria-current="page"{% endif %}>退款与售后</a>
+  <a href="{% url 'accounts:identity_verification' %}">实名认证</a>
+  <a href="{% url 'accounts:address_list' %}">地址管理</a>
+  <a href="{% url 'accounts:credit_center' %}">信用中心</a>
+</aside>

@@ -1,0 +1,12 @@
+.messaging-shell { margin: 0 auto 48px; max-width: 1000px; }
+.messaging-shell > header, .messaging-list, .messaging-thread, .messaging-form, .messaging-tools { background: white; border: 1px solid var(--border-color); border-radius: var(--border-radius-lg); box-shadow: var(--box-shadow-sm); margin-bottom: 16px; padding: 18px; }
+.messaging-shell > header { align-items: center; display: flex; gap: 14px; justify-content: space-between; }.messaging-shell > header p { color: var(--color-text-muted); }.messaging-shell > header a { color: var(--color-primary); }
+.messaging-list { display: grid; gap: 4px; }
+.messaging-list > a { border-bottom: 1px solid var(--border-color); display: grid; gap: 5px; padding: 13px; }.messaging-list > a:hover { background: var(--color-bg-light-blue); }
+.messaging-list span { color: var(--color-text-muted); }.messaging-list mark { background: #fff1f0; border-radius: 10px; color: #cf1322; justify-self: start; padding: 2px 8px; }
+.messaging-thread { background: var(--color-bg-body); display: grid; gap: 10px; min-height: 300px; }
+.messaging-thread article { background: white; border-radius: 0 12px 12px; box-shadow: var(--box-shadow-sm); justify-self: start; max-width: 75%; padding: 11px 14px; }.messaging-thread article.is-own { background: var(--color-primary); border-radius: 12px 0 12px 12px; color: white; justify-self: end; }
+.messaging-thread img { display: block; margin-top: 8px; max-height: 320px; max-width: 100%; }
+.messaging-form { display: grid; gap: 12px; }.messaging-form label { display: grid; gap: 5px; }.messaging-form input, .messaging-form textarea, .messaging-form select { border: 1px solid var(--border-color); border-radius: var(--border-radius-md); padding: 9px; }.messaging-form button { background: var(--color-primary); border-radius: var(--border-radius-md); color: white; justify-self: end; padding: 9px 20px; }
+.messaging-tools { display: grid; gap: 16px; grid-template-columns: 1fr 2fr; }
+@media (max-width: 640px) { .messaging-shell > header { align-items: flex-start; flex-direction: column; }.messaging-tools { grid-template-columns: 1fr; }.messaging-thread article { max-width: 95%; } }

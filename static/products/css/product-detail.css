@@ -1,0 +1,31 @@
+.product-preview { background: #fffbe6; border: 1px solid #ffe58f; border-radius: var(--border-radius-md); color: #ad6800; padding: 12px 16px; }
+.product-breadcrumb { color: var(--color-text-muted); display: flex; gap: 8px; margin-bottom: 16px; }
+.product-hero { background: white; border-radius: var(--border-radius-lg); box-shadow: var(--box-shadow-sm); display: grid; gap: 30px; grid-template-columns: minmax(360px, 1fr) minmax(0, 1.2fr); padding: 24px; }
+.product-gallery__main { align-items: center; background: var(--color-bg-body); border-radius: var(--border-radius-md); display: flex; height: 420px; justify-content: center; overflow: hidden; position: relative; }
+.product-gallery__main img { height: 100%; object-fit: cover; width: 100%; }
+.product-gallery__main b { background: var(--color-primary); border-radius: 4px; color: white; left: 12px; padding: 4px 8px; position: absolute; top: 12px; }
+.product-gallery__thumbs { display: flex; gap: 10px; margin-top: 10px; overflow-x: auto; }
+.product-gallery__thumbs img { border: 2px solid transparent; border-radius: 6px; height: 72px; object-fit: cover; width: 72px; }
+.product-gallery__thumbs img:hover { border-color: var(--color-primary); }
+.product-summary h1 { font-size: 26px; }
+.product-summary__tags, .product-defects div { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+.product-summary__tags span, .product-defects span { background: var(--color-bg-light-blue); border-radius: 4px; color: var(--color-primary); padding: 4px 9px; }
+.product-price { align-items: baseline; border-bottom: 1px solid var(--border-color); display: flex; gap: 12px; padding: 14px 0; }
+.product-price strong { color: var(--color-secondary); font-size: 38px; }
+.product-price del { color: var(--color-text-muted); }
+.product-price span { background: var(--color-bg-light-blue); color: var(--color-primary); padding: 2px 6px; }
+.product-guarantees { color: var(--color-primary); display: flex; flex-wrap: wrap; gap: 18px; padding: 16px 0; }
+.product-defects { background: #fafafa; border: 1px solid var(--border-color); border-radius: var(--border-radius-md); padding: 16px; }
+.product-defects h2 { font-size: 15px; }.product-defects h2 small { color: var(--color-text-muted); font-weight: 400; }
+.product-defects p { color: var(--color-text-secondary); }
+.product-meta { display: grid; gap: 12px; grid-template-columns: repeat(3, 1fr); margin: 18px 0; }
+.product-meta div { display: flex; flex-direction: column; }.product-meta dt { color: var(--color-text-muted); font-size: 12px; }
+.product-actions { display: grid; gap: 10px; grid-template-columns: repeat(4, 1fr); }.product-actions form, .product-actions button { width: 100%; }
+.product-detail-layout { display: grid; gap: 24px; grid-template-columns: minmax(0, 1fr) 320px; margin-top: 24px; }
+.product-description, .seller-panel { background: white; border-radius: var(--border-radius-lg); box-shadow: var(--box-shadow-sm); padding: 24px; }
+.product-description > p { color: var(--color-text-secondary); margin: 12px 0 24px; }.product-description dl { display: grid; gap: 16px; grid-template-columns: repeat(2, 1fr); }.product-description dt { color: var(--color-text-muted); }
+.seller-panel header { align-items: center; display: flex; gap: 12px; }.seller-panel header img { border-radius: 50%; height: 54px; object-fit: cover; width: 54px; }.seller-panel header span { color: var(--color-primary); font-size: 12px; }
+.seller-panel dl { display: grid; grid-template-columns: repeat(3, 1fr); margin-top: 24px; text-align: center; }.seller-panel dt { color: var(--color-text-muted); font-size: 12px; }.seller-panel dd { font-size: 18px; font-weight: 600; }
+.product-faq { margin-top: 28px; }.product-faq details { border-top: 1px solid var(--border-color); padding: 12px 0; }
+.product-similar { margin-top: 24px; }.product-similar > header { align-items: center; display: flex; justify-content: space-between; margin-bottom: 14px; }
+@media (max-width: 900px) { .product-hero, .product-detail-layout { grid-template-columns: 1fr; }.product-gallery__main { height: 340px; }.product-actions { grid-template-columns: repeat(2, 1fr); } }

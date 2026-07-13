@@ -95,7 +95,7 @@ make docs-build
 server {
     listen 80;
     server_name docs.example.com;
-    root /srv/djangoharness/site;
+    root /srv/pisces-business/site;
     index index.html;
 
     location / {

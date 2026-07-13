@@ -1,0 +1,17 @@
+{% extends "layouts/application.html" %}
+{% load static %}
+{% block title %}申请仅退款 · {{ site_name }}{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'commerce/css/commerce.css' %}">{% endblock %}
+{% block content %}
+<section class="commerce-shell">
+  <h1>申请仅退款</h1>
+  <p>订单 {{ order.number }} · 退款金额 ¥{{ order.total_amount }}</p>
+  <div class="commerce-list">{% for item in order.items.all %}<article><div><h2>{{ item.title }}</h2><p>{{ item.defect_level }}</p></div></article>{% endfor %}</div>
+  <form method="post" enctype="multipart/form-data" class="commerce-form">
+    {% csrf_token %}
+    {{ form.non_field_errors }}
+    {% for field in form %}<label>{{ field.label }} {{ field }} {{ field.errors }}{% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}</label>{% endfor %}
+    <button type="submit">提交仅退款申请</button>
+  </form>
+</section>
+{% endblock %}

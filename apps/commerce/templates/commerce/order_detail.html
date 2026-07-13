@@ -1,0 +1,35 @@
+{% extends "layouts/application.html" %}
+{% load static %}
+{% block title %}订单 {{ order.number }} · {{ site_name }}{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'commerce/css/commerce.css' %}">{% endblock %}
+{% block content %}
+<section class="site-container commerce-shell">
+  <h1>订单 {{ order.number }}</h1>
+  <p>{{ order.get_status_display }} · 买家 {{ order.buyer.display_name }} · 卖家 {{ order.seller.display_name }}</p>
+  {% if user == order.buyer or user == order.seller %}<form method="post" action="{% url 'messaging:start_order' order.number %}">{% csrf_token %}<button type="submit">联系交易对方</button></form>{% endif %}
+  <div class="commerce-list">{% for item in order.items.all %}<article>{% if item.image %}<img src="{{ item.image }}" alt="" width="140">{% endif %}<div><h2>{{ item.title }}</h2><p>{{ item.transfer_count }} 手 · {{ item.defect_level }}</p><p>{{ item.defect_description }}</p><strong>¥{{ item.price }}</strong></div></article>{% endfor %}</div>
+  <dl><div><dt>商品金额</dt><dd>¥{{ order.product_amount }}</dd></div><div><dt>运费</dt><dd>¥{{ order.shipping_amount }}</dd></div><div><dt>订单总额</dt><dd>¥{{ order.total_amount }}</dd></div><div><dt>收货信息</dt><dd>{{ order.address_snapshot.recipient_name }} {{ order.address_snapshot.phone }} {{ order.address_snapshot.region_name }} {{ order.address_snapshot.detail }}</dd></div></dl>
+  <section><h2>订单时间线</h2>{% for log in order.status_logs.all %}<p>{{ log.created_at|date:"Y-m-d H:i:s" }} · {{ log.reason }}</p>{% endfor %}</section>
+  {% if order.status == "pending_payment" and user == order.buyer %}<form method="post" action="{% url 'commerce:order_cancel' order.number %}">{% csrf_token %}<button type="submit">取消结算批次</button></form>{% endif %}
+  {% if order.status == "pending_shipment" and user == order.seller %}
+    <form method="post" action="{% url 'commerce:order_ship' order.number %}" class="commerce-form">{% csrf_token %}{% for field in shipment_form %}<label>{{ field.label }} {{ field }}</label>{% endfor %}<button type="submit">确认发货</button></form>
+  {% endif %}
+  {% if order.shipment %}
+    <section><h2>物流信息</h2><p>{{ order.shipment.carrier }} · {{ order.shipment.tracking_number }} · {{ order.shipment.get_status_display }}</p>{% for event in order.shipment.events.all %}<p>{{ event.occurred_at|date:"Y-m-d H:i" }} · {{ event.location }} {{ event.description }}</p>{% endfor %}</section>
+  {% endif %}
+  {% if order.status == "pending_receipt" and user == order.buyer %}<form method="post" action="{% url 'commerce:order_confirm_receipt' order.number %}">{% csrf_token %}<button type="submit">确认收货</button></form>{% endif %}
+  {% if order.status == "completed" and not has_reviewed %}
+    <form method="post" action="{% url 'commerce:order_review' order.number %}" class="commerce-form">{% csrf_token %}{% for field in review_form %}<label>{{ field.label }} {{ field }}</label>{% endfor %}<button type="submit">提交评价</button></form>
+  {% endif %}
+  {% if user == order.buyer and order.status == "pending_shipment" or user == order.buyer and order.status == "pending_receipt" or user == order.buyer and order.status == "completed" %}
+    {% if order.refund_request %}
+      <p><a href="{% url 'after_sales:refund_detail' order.refund_request.number %}">查看退款/售后</a></p>
+    {% else %}
+      <p><a href="{% url 'after_sales:refund_apply' order.number %}">申请仅退款</a></p>
+    {% endif %}
+  {% elif order.refund_request %}
+    <p><a href="{% url 'after_sales:refund_detail' order.refund_request.number %}">查看退款/售后</a></p>
+  {% endif %}
+  {% if order.trade_reviews.all %}<section><h2>交易评价</h2>{% for review in order.trade_reviews.all %}<p>{{ review.reviewer.display_name }}：{{ review.rating }} 星 · {{ review.content }}</p>{% endfor %}</section>{% endif %}
+</section>
+{% endblock %}

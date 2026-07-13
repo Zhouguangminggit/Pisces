@@ -1,0 +1,32 @@
+{% extends "layouts/application.html" %}
+{% load static %}
+{% block title %}会话 {{ conversation.number }} · {{ site_name }}{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'messaging/css/messaging.css' %}">{% endblock %}
+{% block content %}
+<section class="messaging-shell" data-poll-url="{% url 'messaging:message_poll' conversation.number %}" data-read-url="{% url 'messaging:conversation_read' conversation.number %}" data-user-id="{{ user.pk }}">
+  <header>
+    <h1>{% if other %}与 {{ other.display_name }} 的会话{% else %}售后沟通证据{% endif %}</h1>
+    <p>{% if conversation.product %}商品：<a href="{% url 'products:product_detail' conversation.product.pk %}">{{ conversation.product.title }}</a>{% else %}订单：<a href="{% url 'commerce:order_detail' conversation.order.number %}">{{ conversation.order.number }}</a>{% endif %}</p>
+  </header>
+  <div class="messaging-thread" id="message-thread">
+    {% for item in message_items %}
+      <article data-message-id="{{ item.pk }}" class="{% if item.sender == user %}is-own{% endif %}">
+        <strong>{{ item.sender.display_name }}</strong>
+        {% if item.kind == "image" %}<img src="{{ item.image.url }}" alt="会话图片">{% else %}<p>{{ item.text }}</p>{% endif %}
+        <small>{{ item.created_at|date:"Y-m-d H:i:s" }} · 消息 #{{ item.pk }}</small>
+      </article>
+    {% empty %}<p>暂无消息，请开始沟通。</p>{% endfor %}
+  </div>
+  {% if is_member %}
+    <form method="post" enctype="multipart/form-data" action="{% url 'messaging:message_send' conversation.number %}" class="messaging-form">
+      {% csrf_token %}{% for field in message_form %}<label>{{ field.label }} {{ field }}</label>{% endfor %}
+      <button type="submit" {% if blocked %}disabled{% endif %}>发送消息</button>
+    </form>
+    <section class="messaging-tools">
+      <form method="post" action="{% url 'messaging:conversation_block' conversation.number %}">{% csrf_token %}<button type="submit">{% if blocked %}解除拉黑{% else %}拉黑对方{% endif %}</button></form>
+      <form method="post" action="{% url 'messaging:conversation_report' conversation.number %}" class="messaging-form">{% csrf_token %}{% for field in report_form %}<label>{{ field.label }} {{ field }}</label>{% endfor %}<button type="submit">提交举报</button></form>
+    </section>
+  {% endif %}
+</section>
+{% endblock %}
+{% block extra_js %}<script defer src="{% static 'messaging/js/polling.js' %}"></script>{% endblock %}

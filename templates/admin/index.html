@@ -1,0 +1,78 @@
+{% extends "admin/base.html" %}
+{% load i18n static %}
+
+{% block title %}{{ title }} | {{ site_title|default:_("Django site admin") }}{% endblock %}
+
+{% block branding %}
+  {% include "unfold/helpers/site_branding.html" %}
+{% endblock %}
+
+{% block extrastyle %}
+  {{ block.super }}
+  <link rel="stylesheet" href="{% static 'admin/css/dashboard.css' %}">
+{% endblock %}
+
+{% block extrahead %}
+  {{ block.super }}
+  <script src="https://cdn.jsdelivr.net/npm/echarts@5.5.1/dist/echarts.min.js"></script>
+  <script defer src="{% static 'admin/js/dashboard.js' %}"></script>
+{% endblock %}
+
+{% block content %}
+  {{ dashboard|json_script:"admin-dashboard-data" }}
+  <div class="dashboard-shell">
+    <div class="dashboard-heading">
+      <div>
+        <span class="dashboard-eyebrow">OVERVIEW</span>
+        <h1>系统运营数据概览</h1>
+        <p>汇总用户、商品、订单、交易、售后和沟通数据。</p>
+      </div>
+      <a class="dashboard-primary" href="{% url 'admin:accounts_user_add' %}">
+        <span class="material-symbols-outlined">person_add</span>
+        新增用户
+      </a>
+    </div>
+    <div class="dashboard-metrics">
+      <article><span>用户总数</span><strong>{{ dashboard.summary.total }}</strong><small>全部注册账号</small></article>
+      <article><span>正常用户</span><strong>{{ dashboard.summary.active }}</strong><small>当前可登录账号</small></article>
+      <article><span>后台人员</span><strong>{{ dashboard.summary.staff }}</strong><small>拥有后台访问权限</small></article>
+      <article><span>近 7 天新增</span><strong>{{ dashboard.summary.new_7_days }}</strong><small>近期注册增长</small></article>
+      <article><span>商品总数</span><strong>{{ dashboard.summary.products }}</strong><small>在售 {{ dashboard.summary.on_sale_products }} 件</small></article>
+      <article><span>订单总数</span><strong>{{ dashboard.summary.orders }}</strong><small>全生命周期订单</small></article>
+      <article><span>累计交易额</span><strong>¥{{ dashboard.summary.transaction_amount }}</strong><small>已付款及后续状态订单</small></article>
+      <article><span>待处理事项</span><strong>{{ dashboard.operations.pending_products|add:dashboard.operations.pending_refunds }}</strong><small>商品审核与售后介入</small></article>
+    </div>
+    <div class="dashboard-grid">
+      <section class="dashboard-panel dashboard-panel--wide">
+        <header><h2>用户增长趋势</h2><p>最近 6 个月新增账号</p></header>
+        <div id="user-growth-chart" class="dashboard-chart" aria-label="用户增长趋势图"></div>
+      </section>
+      <section class="dashboard-panel">
+        <header><h2>账号状态</h2><p>正常与停用账号占比</p></header>
+        <div id="user-status-chart" class="dashboard-chart" aria-label="账号状态占比图"></div>
+      </section>
+      <section class="dashboard-panel dashboard-panel--wide">
+        <header><h2>订单与交易趋势</h2><p>最近 6 个月订单量和成交金额</p></header>
+        <div id="order-trend-chart" class="dashboard-chart" aria-label="订单与交易趋势图"></div>
+      </section>
+      <section class="dashboard-panel">
+        <header><h2>订单状态分布</h2><p>当前订单生命周期构成</p></header>
+        <div id="order-status-chart" class="dashboard-chart" aria-label="订单状态分布图"></div>
+      </section>
+      <section class="dashboard-panel dashboard-panel--wide">
+        <header><h2>商品状态分布</h2><p>草稿、审核、在售、成交和下架商品</p></header>
+        <div id="product-status-chart" class="dashboard-chart" aria-label="商品状态分布图"></div>
+      </section>
+      <section class="dashboard-panel dashboard-operations">
+        <header><h2>运营待办</h2><p>需要管理员重点关注</p></header>
+        <dl>
+          <div><dt>待审核商品</dt><dd>{{ dashboard.operations.pending_products }}</dd></div>
+          <div><dt>进行中订单</dt><dd>{{ dashboard.operations.pending_orders }}</dd></div>
+          <div><dt>待处理售后</dt><dd>{{ dashboard.operations.pending_refunds }}</dd></div>
+          <div><dt>活跃会话</dt><dd>{{ dashboard.operations.active_conversations }}</dd></div>
+          <div><dt>近 7 天消息</dt><dd>{{ dashboard.operations.messages_7_days }}</dd></div>
+        </dl>
+      </section>
+    </div>
+  </div>
+{% endblock %}

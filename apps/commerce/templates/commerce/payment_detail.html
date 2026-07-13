@@ -1,0 +1,11 @@
+{% extends "layouts/application.html" %}
+{% load static %}
+{% block title %}支付订单 · {{ site_name }}{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'commerce/css/commerce.css' %}">{% endblock %}
+{% block content %}
+<section class="site-container commerce-shell">
+  <h1>支付单 {{ payment.number }}</h1>
+  <dl><div><dt>支付方式</dt><dd>{{ payment.get_provider_display }}</dd></div><div><dt>支付金额</dt><dd>¥{{ payment.amount }}</dd></div><div><dt>状态</dt><dd>{{ payment.get_status_display }}</dd></div><div><dt>支付截止</dt><dd>{{ payment.batch.expires_at|date:"Y-m-d H:i:s" }}</dd></div></dl>
+  {% if payment.status == "pending" %}<form method="post" action="{% url 'commerce:mock_payment_confirm' payment.number %}">{% csrf_token %}<button type="submit">模拟支付成功</button></form>{% else %}<a href="{% url 'commerce:order_list' %}">查看我的订单</a>{% endif %}
+</section>
+{% endblock %}

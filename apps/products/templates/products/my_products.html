@@ -1,0 +1,42 @@
+{% extends "layouts/application.html" %}
+{% load static %}
+
+{% block title %}我的发布 · {{ site_name }}{% endblock %}
+{% block extra_css %}
+  <link rel="stylesheet" href="{% static 'products/css/account-products.css' %}">
+  <link rel="stylesheet" href="{% static 'products/css/products.css' %}">
+{% endblock %}
+
+{% block content %}
+<div class="account-layout">
+{% include "components/account_sidebar.html" with account_section="products" %}
+<section class="products-shell account-content">
+  <header class="products-heading">
+    <h1>我的发布</h1>
+    <a href="{% url 'products:product_create' %}">发布商品</a>
+  </header>
+  <nav class="product-status-tabs">
+    <a href="{% url 'products:my_products' %}">全部</a>
+    {% for value, label in status_choices.choices %}
+      <a href="?status={{ value }}" {% if selected_status == value %}aria-current="page"{% endif %}>{{ label }}</a>
+    {% endfor %}
+  </nav>
+  <div class="product-list">
+    {% for product in products %}
+      <article>
+        {% with image=product.images.first %}{% if image %}<img src="{{ image.image.url }}" alt="" width="160">{% endif %}{% endwith %}
+        <div>
+          <h2><a href="{% url 'products:product_detail' product.pk %}">{{ product.title }}</a></h2>
+          <p>{{ product.get_status_display }} · {{ product.get_transfer_count_display }} · {{ product.defect_level }}</p>
+          <strong>¥{{ product.price }}</strong>
+          {% if product.rejection_reason %}<p>驳回原因：{{ product.rejection_reason }}</p>{% endif %}
+          {% if product.status == "draft" or product.status == "rejected" or product.status == "on_sale" or product.status == "off_shelf" %}
+            <a href="{% url 'products:product_edit' product.pk %}">编辑</a>
+          {% endif %}
+        </div>
+      </article>
+    {% empty %}<p>暂无发布记录。</p>{% endfor %}
+  </div>
+</section>
+</div>
+{% endblock %}

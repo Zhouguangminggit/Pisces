@@ -1,57 +1,58 @@
 import re
 import uuid
 
+from allauth.account.forms import LoginForm as AllauthBaseLoginForm
+from allauth.account.forms import SignupForm
 from django import forms
-from django.contrib.auth import authenticate, get_user_model
+from django.contrib.auth import get_user_model
 from django.contrib.auth.forms import (
     PasswordChangeForm,
     SetPasswordForm,
     UserCreationForm,
 )
 
+from apps.catalog.models import Region
+
+from .identity_crypto import identity_hash
+from .models import IdentityVerification, ShippingAddress
 from .services import VerificationPurpose, verify_code
 
 User = get_user_model()
 
 
-class LoginForm(forms.Form):
-    identifier = forms.CharField(label="账号", max_length=254)
-    password = forms.CharField(label="密码", widget=forms.PasswordInput)
-    remember_me = forms.BooleanField(label="保持登录", required=False)
+class AllauthLoginForm(AllauthBaseLoginForm):
+    """allauth login form with labels and legacy POST field compatibility."""
 
-    def __init__(self, request=None, *args, **kwargs):
+    def __init__(self, *args, **kwargs):
+        data = kwargs.get("data")
+        if data:
+            data = data.copy()
+            if "identifier" in data and "login" not in data:
+                data["login"] = data["identifier"]
+            if "remember_me" in data and "remember" not in data:
+                data["remember"] = data["remember_me"]
+            kwargs["data"] = data
         super().__init__(*args, **kwargs)
-        self.request = request
-        self.user_cache = None
+        self.fields["login"].label = "账号"
+        self.fields["password"].label = "密码"
+        self.fields["remember"].label = "保持登录"
 
-    def clean(self):
-        cleaned = super().clean() or {}
-        identifier = cleaned.get("identifier")
-        password = cleaned.get("password")
-        if identifier and password:
-            self.user_cache = authenticate(
-                self.request, username=identifier, password=password
-            )
-            if self.user_cache is None:
-                raise forms.ValidationError("账号或密码错误")
-        return cleaned
-
-    def get_user(self):
-        return self.user_cache
+    def user_credentials(self) -> dict[str, str]:
+        """Delegate every identifier format to MultiIdentifierBackend."""
+        credentials = {"username": self.cleaned_data["login"].strip()}
+        password = self.cleaned_data.get("password")
+        if password:
+            credentials["password"] = password
+        return credentials
 
 
-class RegisterForm(UserCreationForm):
-    email = forms.EmailField(label="邮箱")
-
-    class Meta:
-        model = User
-        fields = ("username", "email", "password1", "password2")
-
-    def clean_email(self):
-        email = User.objects.normalize_email(self.cleaned_data["email"]).lower()
-        if User.objects.filter(email__iexact=email).exists():
-            raise forms.ValidationError("该邮箱已注册")
-        return email
+class AccountSignupForm(SignupForm):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["username"].label = "用户名"
+        self.fields["email"].label = "邮箱"
+        self.fields["password1"].label = "密码"
+        self.fields["password2"].label = "确认密码"
 
 
 class PhoneRegisterForm(UserCreationForm):
@@ -84,11 +85,19 @@ class PhoneRegisterForm(UserCreationForm):
     def save(self, commit=True):
         user = super().save(commit=False)
         user.phone = self.cleaned_data["phone"]
+        user.phone_verified = True
         user.username = f"mobile_{uuid.uuid4().hex[:12]}"
-        user.email = f"{uuid.uuid4().hex}@mobile.djangoharness.invalid"
+        user.email = f"{uuid.uuid4().hex}@mobile.pisces-business.invalid"
         if commit:
             user.save()
         return user
+
+    @property
+    def by_passkey(self) -> bool:
+        return False
+
+    def try_save(self, request):
+        return self.save(), None
 
 
 class PasswordResetVerifyForm(forms.Form):
@@ -143,7 +152,7 @@ class ProfileForm(forms.ModelForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self._old_avatar_name = self.instance.avatar.name
-        if self.instance.email.endswith("@mobile.djangoharness.invalid"):
+        if self.instance.email.endswith("@mobile.pisces-business.invalid"):
             self.initial["email"] = ""
 
     def clean_nickname(self):
@@ -192,6 +201,10 @@ class ProfileForm(forms.ModelForm):
             and self._old_avatar_name != user.avatar.name
         ):
             user.avatar.storage.delete(self._old_avatar_name)
+        if commit:
+            from .signals import sync_primary_email
+
+            sync_primary_email(user)
         return user
 
 
@@ -200,3 +213,83 @@ class ProfilePasswordChangeForm(PasswordChangeForm):
         **PasswordChangeForm.error_messages,
         "password_incorrect": "旧密码不正确，请重新输入。",
     }
+
+
+class IdentityVerificationForm(forms.ModelForm):
+    document_number = forms.CharField(label="证件号码", max_length=50)
+
+    class Meta:
+        model = IdentityVerification
+        fields = (
+            "real_name",
+            "document_type",
+            "document_number",
+            "document_front",
+            "document_back",
+        )
+        help_texts = {
+            "document_front": "支持 JPG、PNG、WebP 或 PDF，文件不超过 8MB。",
+            "document_back": "护照可不上传反面；文件不超过 8MB。",
+        }
+
+    def __init__(self, *args, user, **kwargs):
+        self.user = user
+        super().__init__(*args, **kwargs)
+
+    def clean_document_number(self):
+        value = self.cleaned_data["document_number"].strip()
+        digest = identity_hash(value)
+        queryset = IdentityVerification.objects.filter(document_number_hash=digest)
+        if self.instance.pk:
+            queryset = queryset.exclude(pk=self.instance.pk)
+        if queryset.exists():
+            raise forms.ValidationError("该证件已用于其他账号认证。")
+        return value
+
+    def clean(self):
+        cleaned = super().clean() or {}
+        if (
+            cleaned.get("document_type")
+            == IdentityVerification.DocumentType.NATIONAL_ID
+            and not cleaned.get("document_back")
+            and not self.instance.document_back
+        ):
+            self.add_error("document_back", "居民身份证必须上传证件反面。")
+        for field_name in ("document_front", "document_back"):
+            upload = self.files.get(field_name)
+            if upload and (upload.size or 0) > 8 * 1024 * 1024:
+                self.add_error(field_name, "证件文件不能超过 8MB。")
+            if upload and getattr(upload, "content_type", "") not in {
+                "image/jpeg",
+                "image/png",
+                "image/webp",
+                "application/pdf",
+            }:
+                self.add_error(field_name, "仅支持 JPG、PNG、WebP 或 PDF 文件。")
+        return cleaned
+
+
+class ShippingAddressForm(forms.ModelForm):
+    class Meta:
+        model = ShippingAddress
+        fields = (
+            "recipient_name",
+            "phone",
+            "region",
+            "detail",
+            "postal_code",
+            "is_default",
+        )
+
+    def __init__(self, *args, user, **kwargs):
+        self.user = user
+        super().__init__(*args, **kwargs)
+        region_field = self.fields["region"]
+        if isinstance(region_field, forms.ModelChoiceField):
+            region_field.queryset = Region.objects.filter(is_enabled=True)
+
+    def clean_phone(self):
+        phone = self.cleaned_data["phone"].strip()
+        if not re.fullmatch(r"1\d{10}", phone):
+            raise forms.ValidationError("请输入有效的中国大陆手机号。")
+        return phone

@@ -1,0 +1,107 @@
+/* 叠鱼 admin: precise, calm, operational. */
+
+#nav-sidebar {
+  box-shadow: 14px 0 36px rgb(15 23 42 / 4%);
+}
+
+#nav-sidebar-inner > div:first-child {
+  position: relative;
+  overflow: hidden;
+  border-bottom-color: color-mix(in srgb, var(--color-primary-600) 18%, transparent);
+  background:
+    radial-gradient(circle at 12% 10%, rgb(255 255 255 / 90%), transparent 42%),
+    linear-gradient(135deg, var(--color-primary-50), rgb(255 255 255 / 80%));
+}
+
+.dark #nav-sidebar-inner > div:first-child {
+  border-bottom-color: var(--color-base-800);
+  background:
+    radial-gradient(circle at 12% 10%, rgb(255 255 255 / 6%), transparent 42%),
+    linear-gradient(135deg, var(--color-base-900), var(--color-primary-950));
+}
+
+#nav-sidebar-inner > div:first-child img {
+  width: 38px;
+  height: 38px;
+  padding: 3px;
+  border: 1px solid rgb(255 255 255 / 75%);
+  border-radius: 11px;
+  background: rgb(255 255 255 / 82%);
+  box-shadow: 0 6px 18px rgb(30 64 175 / 14%);
+  object-fit: contain;
+}
+
+#site-name {
+  overflow: hidden;
+  color: var(--color-base-950);
+  font-size: 15px;
+  font-weight: 750;
+  letter-spacing: -.02em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dark #site-name {
+  color: var(--color-base-50);
+}
+
+#nav-sidebar-inner > div:first-child .text-subtle {
+  color: var(--color-primary-700);
+  font-size: 10px;
+  font-weight: 650;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+
+.dark #nav-sidebar-inner > div:first-child .text-subtle {
+  color: var(--color-primary-300);
+}
+
+#nav-sidebar-inner nav > ul > li > a,
+#nav-sidebar-inner nav > ul > li > button {
+  transition: color 150ms ease, background-color 150ms ease, transform 150ms ease;
+}
+
+#nav-sidebar-inner nav > ul > li > a:hover {
+  transform: translateX(2px);
+}
+
+#content table {
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+#content table thead th {
+  color: var(--color-base-600);
+  font-size: 11px;
+  font-weight: 750;
+  letter-spacing: .045em;
+  text-transform: uppercase;
+}
+
+.dark #content table thead th {
+  color: var(--color-base-300);
+}
+
+#content table tbody tr {
+  transition: background-color 140ms ease;
+}
+
+#content table tbody tr:hover {
+  background: color-mix(in srgb, var(--color-primary-50) 72%, transparent);
+}
+
+.dark #content table tbody tr:hover {
+  background: color-mix(in srgb, var(--color-primary-950) 55%, transparent);
+}
+
+#content .paginator {
+  color: var(--color-base-500);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #nav-sidebar-inner nav > ul > li > a,
+  #content table tbody tr {
+    transition: none;
+  }
+}

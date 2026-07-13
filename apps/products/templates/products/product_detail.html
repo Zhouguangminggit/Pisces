@@ -1,0 +1,53 @@
+{% extends "layouts/application.html" %}
+{% load static %}
+{% block title %}{{ product.title }} · {{ site_name }}{% endblock %}
+{% block extra_css %}
+  <link rel="stylesheet" href="{% static 'products/css/marketplace.css' %}?v=37">
+  <link rel="stylesheet" href="{% static 'products/css/product-detail.css' %}">
+{% endblock %}
+{% block content %}
+{% if is_owner and product.status != "on_sale" %}<p class="product-preview" role="status">卖家预览：当前商品尚未公开展示，状态为“{{ product.get_status_display }}”。</p>{% endif %}
+<nav class="product-breadcrumb" aria-label="面包屑">
+  <a href="{% url 'home' %}">首页</a><span>›</span>
+  <a href="{% url 'products:product_list' %}?category={{ product.category_id }}">{{ product.category }}</a><span>›</span>
+  <span>{{ product.title }}</span>
+</nav>
+<section class="product-hero">
+  <div class="product-gallery">
+    {% with first=product.images.first %}
+      <div class="product-gallery__main">{% if first %}<img src="{{ first.image.url }}" alt="{{ product.title }}">{% else %}<span>暂无商品图片</span>{% endif %}<b>{{ product.get_transfer_count_display }}</b></div>
+    {% endwith %}
+    <div class="product-gallery__thumbs">
+      {% for image in product.images.all %}<a href="{{ image.image.url }}" target="_blank" rel="noopener"><img src="{{ image.image.url }}" alt="{{ image.caption|default:product.title }}"></a>{% endfor %}
+    </div>
+  </div>
+  <div class="product-summary">
+    <h1>{{ product.title }}</h1>
+    <div class="product-summary__tags"><span>{{ product.get_transfer_count_display }}</span><span>{{ product.defect_level }}</span><span>{{ product.category }}</span></div>
+    <div class="product-price"><strong>¥{{ product.price }}</strong>{% if product.original_price %}<del>¥{{ product.original_price }}</del><span>{{ product.discount_rate }} 折</span>{% endif %}</div>
+    <ul class="product-guarantees"><li>瑕疵透明</li><li>实物图片</li><li>平台担保交易</li><li>售后可追踪</li></ul>
+    <section class="product-defects"><h2>瑕疵情况 <small>卖家自检</small></h2><div>{% for defect in product.defect_types.all %}<span>{{ defect }}</span>{% empty %}<span>未标注瑕疵类型</span>{% endfor %}</div>{% if product.defect_description %}<p>{{ product.defect_description }}</p>{% endif %}</section>
+    <dl class="product-meta"><div><dt>所在地</dt><dd>{{ product.region }}</dd></div><div><dt>交易方式</dt><dd>{{ product.get_shipping_method_display }}</dd></div><div><dt>浏览</dt><dd>{{ product.view_count }}</dd></div></dl>
+    {% if not is_owner and product.status == "on_sale" %}
+      <div class="product-actions">
+        <form action="{% url 'messaging:start_product' product.pk %}" method="post">{% csrf_token %}<button class="btn btn-outline" type="submit">联系卖家</button></form>
+        <form action="{% url 'products:favorite_toggle' product.pk %}" method="post">{% csrf_token %}<button class="btn btn-outline" type="submit">{% if is_favorite %}取消收藏{% else %}收藏商品{% endif %}</button></form>
+        <form action="{% url 'commerce:cart_add' product.pk %}" method="post">{% csrf_token %}<button class="btn btn-primary" type="submit">加入购物车</button></form>
+        <form action="{% url 'commerce:cart_add' product.pk %}" method="post">{% csrf_token %}<input type="hidden" name="buy_now" value="1"><button class="btn btn-secondary" type="submit">立即购买</button></form>
+      </div>
+    {% elif is_owner %}<a class="btn btn-primary" href="{% url 'products:product_edit' product.pk %}">编辑商品</a>{% endif %}
+  </div>
+</section>
+<div class="product-detail-layout">
+  <main class="product-description">
+    <h2>商品描述</h2><p>{{ product.description|linebreaksbr }}</p>
+    <dl><div><dt>功能状态</dt><dd>{{ product.functional_status|linebreaksbr }}</dd></div><div><dt>使用历史</dt><dd>{{ product.usage_history|linebreaksbr }}</dd></div>{% if product.purchase_channel %}<div><dt>购买渠道</dt><dd>{{ product.purchase_channel }}</dd></div>{% endif %}</dl>
+    {% if faqs %}<section class="product-faq"><h2>常见问题</h2>{% for faq in faqs %}<details><summary>{{ faq.question }}</summary><p>{{ faq.answer }}</p></details>{% endfor %}</section>{% endif %}
+  </main>
+  <aside class="seller-panel">
+    <header>{% if product.seller.avatar %}<img src="{{ product.seller.avatar.url }}" alt="">{% endif %}<div><h2>{{ product.seller.display_name }}</h2><span>{% if identity_verified %}实名认证 · 卖家信用{% else %}卖家信用资料未认证{% endif %}</span></div></header>
+    <dl><div><dt>信用分</dt><dd>{{ seller_credit.score|default:"--" }}</dd></div><div><dt>累计售出</dt><dd>{{ seller_stat.sold_count|default:0 }}</dd></div><div><dt>好评率</dt><dd>{{ seller_stat.positive_rate|default:"--" }}</dd></div></dl>
+  </aside>
+</div>
+{% if similar_products %}<section class="product-similar"><header><h2>相似商品</h2><a href="{% url 'products:product_list' %}?category={{ product.category_id }}">查看更多</a></header><div class="market-products__grid">{% for item in similar_products %}{% include "products/includes/product_card.html" with product=item %}{% endfor %}</div></section>{% endif %}
+{% endblock %}

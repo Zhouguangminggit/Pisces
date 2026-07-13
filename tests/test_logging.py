@@ -1,4 +1,6 @@
 import logging
+import subprocess
+import sys
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any, cast
@@ -9,8 +11,8 @@ from django.test import RequestFactory
 from loguru import logger
 
 from apps.core.middleware import RequestLoggingMiddleware
-from base_framework.logging import InterceptHandler, configure_logging
 from celery_app.celery import _configure_celery_logger
+from pisces_business.logging import InterceptHandler, configure_logging
 
 
 def test_development_logging_suppresses_debug() -> None:
@@ -83,6 +85,21 @@ def test_celery_logger_uses_loguru_bridge() -> None:
     assert len(celery_logger.handlers) == 1
     assert isinstance(celery_logger.handlers[0], InterceptHandler)
     assert celery_logger.propagate is False
+
+
+def test_celery_app_imports_in_a_fresh_process() -> None:
+    result = subprocess.run(
+        [
+            sys.executable,
+            "-c",
+            ("from celery_app.celery import app; assert app.main == 'pisces_business'"),
+        ],
+        check=False,
+        capture_output=True,
+        text=True,
+    )
+
+    assert result.returncode == 0, result.stderr
 
 
 def test_request_log_contains_safe_user_context(tmp_path: Path) -> None:

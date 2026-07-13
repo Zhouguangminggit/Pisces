@@ -1,30 +1,36 @@
 import json
 import re
+from typing import Any, cast
 
+from allauth.account.views import LoginView, LogoutView, SignupView
 from django.conf import settings
 from django.contrib import messages
-from django.contrib.auth import get_user_model, login, logout, update_session_auth_hash
+from django.contrib.auth import get_user_model, update_session_auth_hash
 from django.contrib.auth.decorators import login_required
 from django.http import HttpRequest, JsonResponse
-from django.shortcuts import redirect, render
-from django.urls import reverse
+from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
-from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 
 from .forms import (
-    LoginForm,
+    AccountSignupForm,
+    IdentityVerificationForm,
     NewPasswordForm,
     PasswordResetVerifyForm,
     PhoneRegisterForm,
     ProfileForm,
     ProfilePasswordChangeForm,
-    RegisterForm,
+    ShippingAddressForm,
 )
+from .models import IdentityVerification, ShippingAddress
 from .services import (
     VerificationPurpose,
     VerificationRateLimited,
+    delete_shipping_address,
+    ensure_user_trade_profile,
     request_verification_code,
+    save_shipping_address,
+    submit_identity_verification,
 )
 from .tasks import send_welcome_email
 
@@ -32,51 +38,50 @@ User = get_user_model()
 RESET_SESSION_KEY = "password_reset_grant"
 
 
-def _safe_next(request: HttpRequest) -> str:
-    target = request.POST.get("next") or request.GET.get("next") or ""
-    if url_has_allowed_host_and_scheme(
-        target,
-        allowed_hosts={request.get_host()},
-        require_https=request.is_secure(),
-    ):
-        return target
-    return reverse("home")
+class AccountLoginView(LoginView):
+    template_name = "account/login.html"
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context["media_page"] = "login"
+        return context
 
 
-def login_view(request: HttpRequest):
-    if request.user.is_authenticated:
-        return redirect("home")
-    form = LoginForm(request, request.POST or None)
-    if request.method == "POST" and form.is_valid():
-        login(request, form.get_user())
-        if form.cleaned_data["remember_me"]:
-            request.session.set_expiry(settings.AUTH_REMEMBER_SECONDS)
-        else:
-            request.session.set_expiry(0)
-        return redirect(_safe_next(request))
-    return render(
-        request,
-        "accounts/login.html",
-        {"form": form, "next": _safe_next(request), "media_page": "login"},
-    )
+class AccountSignupView(SignupView):
+    template_name = "account/signup.html"
+
+    def get_form_class(self):
+        mode = self.request.POST.get("mode") or self.request.GET.get("mode", "account")
+        return PhoneRegisterForm if mode == "phone" else AccountSignupForm
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context["mode"] = self.request.POST.get("mode") or self.request.GET.get(
+            "mode", "account"
+        )
+        context["media_page"] = "register"
+        return context
+
+    def form_valid(self, form):
+        response = super().form_valid(form)
+        if self.user and settings.USE_THIRD_PARTY_SERVICES:
+            send_welcome_email.delay(self.user.username)
+        return response
 
 
-def register(request: HttpRequest):
-    mode = request.POST.get("mode") or request.GET.get("mode", "account")
-    form_class = PhoneRegisterForm if mode == "phone" else RegisterForm
-    form = form_class(request.POST or None)
-    if request.method == "POST" and form.is_valid():
-        user = form.save()
-        if settings.USE_THIRD_PARTY_SERVICES:
-            send_welcome_email.delay(user.username)
-        login(request, user)
-        messages.success(request, "注册成功")
-        return redirect("home")
-    return render(
-        request,
-        "accounts/register.html",
-        {"form": form, "mode": mode, "media_page": "register"},
-    )
+class AccountLogoutView(LogoutView):
+    template_name = "account/logout.html"
+    http_method_names = ["post", "options"]
+
+    def post(self, *args, **kwargs):
+        response = super().post(*args, **kwargs)
+        messages.success(self.request, "你已安全退出")
+        return response
+
+
+login_view = AccountLoginView.as_view()
+register = AccountSignupView.as_view()
+logout_view = AccountLogoutView.as_view()
 
 
 @login_required
@@ -100,10 +105,131 @@ def profile(request: HttpRequest):
         update_session_auth_hash(request, user)
         messages.success(request, "登录密码已修改")
         return redirect("accounts:profile")
+    from apps.after_sales.models import RefundRequest
+    from apps.commerce.models import Order
+    from apps.products.models import Product
+
+    user = cast(Any, request.user)
+    order_queryset = Order.objects.filter(buyer=user)
+    dashboard = {
+        "order_count": order_queryset.count(),
+        "pending_payment_count": order_queryset.filter(
+            status=Order.Status.PENDING_PAYMENT
+        ).count(),
+        "pending_receipt_count": order_queryset.filter(
+            status=Order.Status.PENDING_RECEIPT
+        ).count(),
+        "published_count": Product.objects.filter(seller=user)
+        .exclude(status=Product.Status.DRAFT)
+        .count(),
+        "favorite_count": user.product_favorites.count(),
+        "after_sales_count": RefundRequest.objects.filter(buyer=user).count(),
+    }
+    recent_orders = order_queryset.prefetch_related("items")[:3]
     return render(
         request,
         "accounts/profile.html",
-        {"profile_form": profile_form, "password_form": password_form},
+        {
+            "profile_form": profile_form,
+            "password_form": password_form,
+            "dashboard": dashboard,
+            "recent_orders": recent_orders,
+        },
+    )
+
+
+@login_required
+def identity_verification(request: HttpRequest):
+    user = cast(Any, request.user)
+    verification = IdentityVerification.objects.filter(user=user).first()
+    if verification and verification.status == IdentityVerification.Status.APPROVED:
+        return render(
+            request,
+            "accounts/identity_verification.html",
+            {"verification": verification, "form": None},
+        )
+    form = IdentityVerificationForm(
+        request.POST or None,
+        request.FILES or None,
+        user=user,
+        instance=verification,
+    )
+    if request.method == "POST" and form.is_valid():
+        submit_identity_verification(
+            user=user,
+            real_name=form.cleaned_data["real_name"],
+            document_type=form.cleaned_data["document_type"],
+            document_number=form.cleaned_data["document_number"],
+            document_front=form.cleaned_data["document_front"],
+            document_back=form.cleaned_data.get("document_back"),
+        )
+        messages.success(request, "实名认证资料已提交，请等待后台审核。")
+        return redirect("accounts:identity_verification")
+    return render(
+        request,
+        "accounts/identity_verification.html",
+        {"verification": verification, "form": form},
+    )
+
+
+@login_required
+def address_list(request: HttpRequest):
+    user = cast(Any, request.user)
+    return render(
+        request,
+        "accounts/address_list.html",
+        {"addresses": user.shipping_addresses.select_related("region")},
+    )
+
+
+@login_required
+def address_edit(request: HttpRequest, pk: int | None = None):
+    user = cast(Any, request.user)
+    address = get_object_or_404(ShippingAddress, pk=pk, user=user) if pk else None
+    form = ShippingAddressForm(
+        request.POST or None,
+        user=user,
+        instance=address,
+    )
+    if request.method == "POST" and form.is_valid():
+        address = form.save(commit=False)
+        address.user = user
+        save_shipping_address(address=address)
+        messages.success(request, "收货地址已保存。")
+        return redirect("accounts:address_list")
+    return render(request, "accounts/address_form.html", {"form": form})
+
+
+@require_POST
+@login_required
+def address_delete(request: HttpRequest, pk: int):
+    address = get_object_or_404(ShippingAddress, pk=pk, user=cast(Any, request.user))
+    delete_shipping_address(address=address)
+    messages.success(request, "收货地址已删除。")
+    return redirect("accounts:address_list")
+
+
+@require_POST
+@login_required
+def address_set_default(request: HttpRequest, pk: int):
+    address = get_object_or_404(ShippingAddress, pk=pk, user=cast(Any, request.user))
+    address.is_default = True
+    save_shipping_address(address=address)
+    messages.success(request, "默认地址已更新。")
+    return redirect("accounts:address_list")
+
+
+@login_required
+def credit_center(request: HttpRequest):
+    credit, trade_stat = ensure_user_trade_profile(cast(Any, request.user))
+    return render(
+        request,
+        "accounts/credit_center.html",
+        {
+            "credit": credit,
+            "entries": credit.entries.select_related("created_by")[:100],
+            "trade_stat": trade_stat,
+        },
     )
 
 
@@ -161,13 +287,6 @@ def password_reset_complete(request: HttpRequest):
         "accounts/password_reset_complete.html",
         {"media_page": "password_reset"},
     )
-
-
-@require_POST
-def logout_view(request: HttpRequest):
-    logout(request)
-    messages.success(request, "你已安全退出")
-    return redirect("accounts:login")
 
 
 def _json_payload(request: HttpRequest) -> dict[str, str]:

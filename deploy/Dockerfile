@@ -1,6 +1,6 @@
 FROM ghcr.io/astral-sh/uv:0.7.6 AS uv
 
-FROM python:3.12-slim-bookworm AS builder
+FROM python:3.10-slim AS builder
 
 ENV UV_COMPILE_BYTECODE=1 \
     UV_LINK_MODE=copy \
@@ -20,14 +20,14 @@ RUN uv sync --frozen --no-dev --no-install-project
 
 COPY . .
 RUN uv sync --frozen --no-dev \
-    && DJANGO_SETTINGS_MODULE=base_framework.settings.prod \
+    && DJANGO_SETTINGS_MODULE=pisces_business.settings.prod \
        DJANGO_SECRET_KEY=build-only-secret \
        DJANGO_ALLOWED_HOSTS=localhost \
        .venv/bin/python manage.py collectstatic --noinput
 
-FROM python:3.12-slim-bookworm AS runtime
+FROM python:3.10-slim AS runtime
 
-ENV DJANGO_SETTINGS_MODULE=base_framework.settings.prod \
+ENV DJANGO_SETTINGS_MODULE=pisces_business.settings.prod \
     PATH="/app/.venv/bin:$PATH" \
     PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1
@@ -49,4 +49,4 @@ EXPOSE 8000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
     CMD curl --fail --silent http://127.0.0.1:8000/health/ >/dev/null || exit 1
 
-CMD ["gunicorn", "base_framework.wsgi:application", "--bind", "0.0.0.0:8000", "--workers", "3", "--timeout", "60", "--access-logfile", "-", "--error-logfile", "-"]
+CMD ["gunicorn", "pisces_business.wsgi:application", "--bind", "0.0.0.0:8000", "--workers", "3", "--timeout", "60", "--access-logfile", "-", "--error-logfile", "-"]

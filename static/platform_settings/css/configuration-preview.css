@@ -1,0 +1,78 @@
+.config-preview {
+  padding-block: 2rem 4rem;
+}
+
+.config-preview__header {
+  align-items: start;
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 2rem;
+}
+
+.config-preview section {
+  background: #fff;
+  border: 1px solid #dce5e3;
+  border-radius: 0.75rem;
+  margin-bottom: 1rem;
+  overflow-x: auto;
+  padding: 1rem;
+}
+
+.config-preview__columns {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.config-preview table {
+  border-collapse: collapse;
+  min-width: 34rem;
+  width: 100%;
+}
+
+.config-preview th,
+.config-preview td {
+  border-bottom: 1px solid #e8eeee;
+  padding: 0.7rem;
+  text-align: left;
+}
+
+.config-preview__facts {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.config-preview__facts dt {
+  color: #62706d;
+}
+
+.config-preview__facts dd {
+  font-weight: 700;
+  margin: 0.25rem 0 0;
+}
+
+.config-preview__notice {
+  border-top: 1px solid #e8eeee;
+  padding-block: 1rem;
+}
+
+.config-preview__notice span {
+  color: #087f75;
+  margin-left: 0.75rem;
+}
+
+.config-preview__empty {
+  color: #6b7775;
+}
+
+@media (max-width: 800px) {
+  .config-preview__columns,
+  .config-preview__facts {
+    grid-template-columns: 1fr;
+  }
+
+  .config-preview__header {
+    display: block;
+  }
+}

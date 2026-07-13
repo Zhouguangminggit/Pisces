@@ -26,9 +26,9 @@ uv run python manage.py runserver
 Windows 默认没有 GNU Make，可直接运行对应命令：
 
 ```powershell
-uv run ruff format apps base_framework celery_app tests manage.py
-uv run ruff check apps base_framework celery_app tests manage.py
-uv run mypy apps base_framework celery_app tests manage.py
+uv run ruff format apps pisces_business celery_app tests manage.py
+uv run ruff check apps pisces_business celery_app tests manage.py
+uv run mypy apps pisces_business celery_app tests manage.py
 uv run pytest
 ```
 

@@ -1,20 +1,27 @@
 [project]
-name = "djangoharness"
+name = "pisces-business"
 version = "0.1.0"
-description = "A Django scaffold designed for consistent AI-assisted development."
+description = "是兄弟就来叠一下"
 readme = "README.md"
 requires-python = ">=3.10,<3.14"
 license = { text = "MIT" }
+authors = [{ name = "gm" }]
 dependencies = [
     "celery>=5.3,<6.0",
+    "cryptography>=45,<47",
     "django>=4.2,<5.0",
-    "django-simpleui>=2024.8",
+    "django-allauth>=65.18,<66",
+    "django-ckeditor-5>=0.2.20",
+    "django-notifications-hq>=1.8.3,<2.0",
+    "django-unfold>=0.74,<0.75",
     "gunicorn>=22.0,<24.0",
     "loguru>=0.7,<1.0",
+    "markdown>=3.10.2",
     "mysqlclient>=2.2,<3.0",
     "pillow>=10.0,<13.0",
     "python-dotenv>=1.0,<2.0",
     "redis>=5.0,<6.0",
+    "volcengine-python-sdk[ark]>=5.0,<6.0",
 ]
 
 [dependency-groups]
@@ -45,12 +52,12 @@ select = ["E", "F", "I", "UP", "B", "DJ"]
 ignore = ["E501"]
 
 [tool.ruff.lint.per-file-ignores]
-"base_framework/settings/dev.py" = ["F403", "F405"]
-"base_framework/settings/prod.py" = ["F403", "F405"]
-"base_framework/settings/base.py" = ["E402", "F403"]
+"pisces_business/settings/dev.py" = ["F403", "F405"]
+"pisces_business/settings/prod.py" = ["F403", "F405"]
+"pisces_business/settings/base.py" = ["E402", "F403"]
 
 [tool.pytest.ini_options]
-DJANGO_SETTINGS_MODULE = "base_framework.settings.dev"
+DJANGO_SETTINGS_MODULE = "pisces_business.settings.dev"
 python_files = ["test_*.py", "*_test.py"]
 testpaths = ["tests"]
 addopts = "-ra"
@@ -63,7 +70,7 @@ ignore_missing_imports = true
 exclude = ["migrations", "staticfiles"]
 
 [tool.django-stubs]
-django_settings_module = "base_framework.settings.dev"
+django_settings_module = "pisces_business.settings.dev"
 
 [tool.mdformat]
 wrap = 88
@@ -74,4 +81,4 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
-packages = ["apps", "base_framework", "celery_app"]
+packages = ["apps", "pisces_business", "celery_app"]

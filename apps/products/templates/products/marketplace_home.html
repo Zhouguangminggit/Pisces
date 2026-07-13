@@ -1,0 +1,141 @@
+{% extends "layouts/application.html" %}
+{% load static %}
+
+{% block title %}{{ site_name }} · 极致低价的 N 手残次品交易平台{% endblock %}
+{% block body_class %}site-page marketplace-page{% endblock %}
+{% block main_class %}site-main marketplace-main-shell{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'products/css/marketplace.css' %}?v=39">{% endblock %}
+
+{% block content %}
+{% if not global_announcements %}
+<aside class="market-home market-platform-note">平台仅售三手及以上残次品，购买前请查看瑕疵说明与实物图。</aside>
+{% endif %}
+
+<div class="market-home market-layout">
+  {# 左侧分类树侧边栏 #}
+  <aside class="market-sidebar" aria-label="商品分类">
+    <nav class="category-tree">
+      <a class="category-tree__all" href="{% url 'products:product_list' %}">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg>
+        <span>全部分类</span>
+      </a>
+      {% for category in categories %}
+        <div class="category-tree__item">
+          <a class="category-tree__parent" href="{% url 'products:product_list' %}?category={{ category.pk }}">
+            {% if category.icon %}<img src="{{ category.icon.url }}" alt="" width="18" height="18">{% else %}<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 7h-9"/><path d="M14 17H5"/><circle cx="17" cy="17" r="3"/><circle cx="7" cy="7" r="3"/></svg>{% endif %}
+            <span>{{ category.name }}</span>
+            {% if category.children.all %}<svg class="category-tree__arrow" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 18 6-6-6-6"/></svg>{% endif %}
+          </a>
+          {% if category.children.all %}
+            <div class="category-tree__children">
+              {% for child in category.children.all %}
+                <a href="{% url 'products:product_list' %}?category={{ child.pk }}">{{ child.name }}</a>
+              {% endfor %}
+            </div>
+          {% endif %}
+        </div>
+      {% empty %}
+        <p class="category-tree__empty">后台尚未配置商品类目。</p>
+      {% endfor %}
+    </nav>
+  </aside>
+
+  {# 右侧主内容区 #}
+  <div class="market-main">
+    <section class="market-showcase">
+      {% if banners %}
+      <div class="market-carousel" data-carousel>
+      <div class="market-carousel__track">
+        {% for banner in banners %}
+        <div class="market-carousel__slide" data-carousel-slide>
+          <a {% if banner.target_path %}href="{{ banner.target_path }}"{% endif %}>
+            <img src="{{ banner.image.url }}" alt="{{ banner.title }}">
+            <span><strong>{{ banner.title }}</strong>{{ banner.subtitle }}</span>
+          </a>
+        </div>
+        {% endfor %}
+      </div>
+      <button class="market-carousel__prev" type="button" data-carousel-prev aria-label="上一张">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m15 18-6-6 6-6"/></svg>
+      </button>
+      <button class="market-carousel__next" type="button" data-carousel-next aria-label="下一张">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 18 6-6-6-6"/></svg>
+      </button>
+      <div class="market-carousel__dots">
+        {% for banner in banners %}
+        <button type="button" data-carousel-dot aria-label="第 {{ forloop.counter }} 张"></button>
+        {% endfor %}
+      </div>
+      </div>
+      {% endif %}
+      <div class="market-zones">
+        <article class="market-zone market-zone--1">
+          <header><div><h2>破损专区</h2><p>外观损坏 功能正常</p></div><a href="{% url 'products:product_list' %}">去看看</a></header>
+          <div>{% for product in showcase_products|slice:":3" %}<a href="{% url 'products:product_detail' product.pk %}">{% with image=product.images.first %}{% if image %}<img src="{{ image.image.url }}" alt="{{ product.title }}">{% endif %}{% endwith %}<strong>¥{{ product.price }}起</strong></a>{% empty %}<span>后台配置商品后展示</span>{% endfor %}</div>
+        </article>
+        <article class="market-zone market-zone--2">
+          <header><div><h2>几毛钱专区</h2><p>几毛钱好物 真划算</p></div><a href="{% url 'products:product_list' %}?sort=price_asc">去看看</a></header>
+          <div>{% for product in showcase_products|slice:"3:6" %}<a href="{% url 'products:product_detail' product.pk %}">{% with image=product.images.first %}{% if image %}<img src="{{ image.image.url }}" alt="{{ product.title }}">{% endif %}{% endwith %}<strong>¥{{ product.price }}起</strong></a>{% empty %}<span>后台配置商品后展示</span>{% endfor %}</div>
+        </article>
+      </div>
+    </section>
+
+    {# 平台优势标签 #}
+    <section class="market-advantages">
+      <div class="market-advantage">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>
+        <div><strong>极致低价</strong><span>几毛钱起步</span></div>
+      </div>
+      <div class="market-advantage">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M3 9h18"/><path d="M9 15h6"/></svg>
+        <div><strong>瑕疵透明</strong><span>实拍实标</span></div>
+      </div>
+      <div class="market-advantage">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+        <div><strong>不满意包退</strong><span>7天无理由</span></div>
+      </div>
+      <div class="market-advantage">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        <div><strong>仅售三手及以上</strong><span>残次品交易</span></div>
+      </div>
+      <div class="market-advantage">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 2 2 7l10 5 10-5-10-5Z"/><path d="m2 17 10 5 10-5"/><path d="m2 12 10 5 10-5"/></svg>
+        <div><strong>拒绝优质品</strong><span>只售残次品</span></div>
+      </div>
+      <div class="market-advantage">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
+        <div><strong>平台担保交易</strong><span>安全放心购</span></div>
+      </div>
+    </section>
+
+    <section class="market-metrics">
+      <div><strong>{{ metrics.completed_trade_count }}</strong><span>累计成交商品</span></div>
+      <div><strong>¥{{ metrics.saved_amount|floatformat:2 }}</strong><span>累计节省金额</span></div>
+      <div><strong>{{ metrics.on_sale_count }}</strong><span>当前在售商品</span></div>
+    </section>
+
+    <nav class="market-category-tabs" aria-label="推荐分类">
+      <a class="active" href="{% url 'products:product_list' %}">推荐</a>
+      {% for category in categories %}<a href="{% url 'products:product_list' %}?category={{ category.pk }}">{{ category.name }}</a>{% endfor %}
+    </nav>
+
+    {% for section in recommendation_sections %}
+    <section class="market-products">
+      <header><h2>{{ section.slot.title }}</h2><a href="{% url 'products:product_list' %}">查看全部</a></header>
+      <div class="market-products__grid">
+        {% for product in section.products %}{% include "products/includes/product_card.html" with product=product %}{% empty %}<p>暂无可展示商品。</p>{% endfor %}
+      </div>
+    </section>
+    {% endfor %}
+
+    <section class="market-help">
+      <header><h2>平台规则与帮助</h2><a href="{% url 'blog:post_list' %}">帮助中心</a></header>
+      <div>
+      {% for post in help_posts %}
+        <article><a href="{% url 'blog:post_detail' post.slug %}"><strong>{{ post.title }}</strong><p>{{ post.summary|truncatechars:90 }}</p></a></article>
+      {% empty %}<p>运营后台可通过博客模块发布 help、rules 或 guide 分类内容。</p>{% endfor %}
+      </div>
+    </section>
+  </div>
+</div>
+{% endblock %}
